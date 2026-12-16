@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PPA Fuel Cleanliness Dashboard — HYDAC FCU1315 (ISO 4406)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800">
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Logo PPA Merah Putih -->
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="46" height="46" aria-label="Logo PPA" class="shrink-0">
+          <circle cx="200" cy="200" r="196" fill="#ff0000" />
+          <path d="M 118 46 C 174 32, 238 56, 280 100 C 318 140, 336 196, 332 252 L 306 258 C 310 206, 293 153, 258 117 C 221 78, 168 58, 121 69 Z" fill="#ffffff" />
+          <path d="M 353 163 C 367 219, 343 283, 299 325 C 259 363, 203 381, 147 377 L 141 351 C 193 355, 246 338, 282 303 C 321 266, 341 213, 330 166 Z" fill="#ffffff" />
+          <path d="M 281 354 C 225 368, 161 344, 119 300 C 81 260, 63 204, 67 148 L 93 142 C 89 194, 106 247, 141 283 C 178 322, 231 342, 278 331 Z" fill="#ffffff" />
+          <path d="M 46 238 C 32 182, 56 118, 100 76 C 140 38, 196 20, 252 24 L 258 50 C 206 46, 153 63, 117 98 C 78 135, 58 188, 69 235 Z" fill="#ffffff" />
+          <path d="M 116 49 L 139 46 C 146 98, 164 134, 194 152 C 224 170, 268 173, 304 163 L 310 189 C 283 196, 254 198, 229 195 C 224 235, 211 273, 191 307 C 173 337, 149 361, 121 376 L 107 354 C 131 341, 152 320, 168 293 C 188 260, 200 220, 204 178 C 166 163, 138 135, 123 94 C 119 80, 117 65, 116 49 Z" fill="#ffffff" />
+          <path d="M 197 118 C 206 117, 217 121, 222 130 C 227 139, 226 154, 221 160 C 215 165, 201 161, 194 153 C 188 145, 188 120, 197 118 Z" fill="#ffffff" />
+          <path d="M 225 233 C 244 251, 259 276, 269 306 C 273 318, 275 330, 276 341 L 250 344 C 247 312, 236 280, 218 255 Z" fill="#ffffff" />
+        </svg>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900">
+              PPA Fuel Cleanliness Monitor
+            </h1>
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-red-50 text-red-700 border border-red-200">
+              ISO 4406
+            </span>
+            <span id="dataSourceBadge" class="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-700 border border-slate-200">
+              Mode: Lokal / Demo
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">
+            HYDAC FCU1315-4-U-AS-1 (S/N 0002S01831K0016188) • Rekap Unit FT &amp; FS • Database Spreadsheet
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnOpenAddModal" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white transition cursor-pointer">
+          + Input Data Uji
+        </button>
+        <button id="btnExportCsv" type="button" class="px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition cursor-pointer">
+          Unduh CSV
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Panel Koneksi Google Sheets / Spreadsheet -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800">Koneksi Database Spreadsheet (Google Apps Script Web App)</h2>
+          <p class="text-xs text-slate-500">
+            Tempel URL Web App Google Sheets Anda agar data otomatis tersimpan &amp; terbaca ke sheet <code class="bg-slate-100 px-1 rounded">Monitoring_Fuel</code>. Jika kosong, data memakai penyimpanan lokal browser.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnPullSheets" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 hover:bg-slate-800 text-white cursor-pointer">
+            Muat dari Sheets
+          </button>
+          <button id="btnSyncFilteredSheets" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
+            Kirim Data Terfilter ke Sheets
+          </button>
+          <button id="btnResetDemo" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+            Reset Data Contoh
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center">
+        <div class="lg:col-span-9">
+          <input
+            id="sheetsWebhookUrl"
+            type="url"
+            placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+            class="w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-red-500"
+          />
+        </div>
+        <div class="lg:col-span-3 flex items-center justify-between lg:justify-end gap-2">
+          <span id="syncStatusText" class="text-xs text-slate-500 truncate">Belum terhubung ke URL Sheets</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filter Utama: Kategori (Semua / FT / FS), Bulan, Rentang Tanggal, Lokasi, Tahap -->
+    <section class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div>
+          <label for="filterCategory" class="block text-xs font-semibold text-slate-600 mb-1">Kategori Unit</label>
+          <select id="filterCategory" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500">
+            <option value="ALL" selected>Semua Kategori (Rata-rata)</option>
+            <option value="FT">Fuel Truck (FT)</option>
+            <option value="FS">Fuel Station / Skid (FS)</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filterMonth" class="block text-xs font-semibold text-slate-600 mb-1">Bulan</label>
+          <input id="filterMonth" type="month" value="2026-12" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500" />
+        </div>
+
+        <div>
+          <label for="filterDateFrom" class="block text-xs font-semibold text-slate-600 mb-1">Dari Tanggal</label>
+          <input id="filterDateFrom" type="date" value="2026-12-01" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500" />
+        </div>
+
+        <div>
+          <label for="filterDateTo" class="block text-xs font-semibold text-slate-600 mb-1">Sampai Tanggal</label>
+          <input id="filterDateTo" type="date" value="2026-12-31" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500" />
+        </div>
+
+        <div>
+          <label for="filterLocation" class="block text-xs font-semibold text-slate-600 mb-1">Lokasi / SPBI</label>
+          <select id="filterLocation" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500">
+            <option value="ALL" selected>Semua Lokasi</option>
+            <option value="SPBI PPA">SPBI PPA</option>
+            <option value="SPBI Bukit Asam">SPBI Bukit Asam</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="filterStage" class="block text-xs font-semibold text-slate-600 mb-1">Tahap Tampilan</label>
+          <select id="filterStage" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-red-500">
+            <option value="after" selected>After Filter</option>
+            <option value="before">Before Filter</option>
+            <option value="compare">Perbandingan Before vs After</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Banner Rata-rata Keseluruhan -->
+      <div id="overallAverageBanner" class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-50 text-red-600 font-bold text-xs border border-red-100">
+            AVG
+          </span>
+          <div>
+            <div id="avgBannerTitle" class="text-sm font-bold text-slate-900">
+              Rata-rata Keseluruhan (Semua Kategori — FT &amp; FS)
+            </div>
+            <div id="avgBannerSubtitle" class="text-xs text-slate-500">
+              Periode 2026-12-01 s.d. 2026-12-31 • 0 data terpilih
+            </div>
+          </div>
+        </div>
+        <div id="avgBannerBadges" class="flex flex-wrap items-center gap-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- KPI Utama -->
+    <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+      <!-- Kode ISO 4406 -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">ISO 4406 (4 / 6 / 14 µm)</span>
+          <span id="kpiStageLabel" class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">After Filter</span>
+        </div>
+        <div id="kpiIsoCode" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">
+          0.0 / 0.0 / 0.0
+        </div>
+        <div id="kpiIsoSub" class="mt-1 text-xs text-slate-500 tabular-nums">
+          Target: 18 / 16 / 13
+        </div>
+      </div>
+
+      <!-- Ketercapaian Target (%) -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Rata-rata Ketercapaian</span>
+          <span class="text-xs font-medium text-slate-400">Target / Aktual</span>
+        </div>
+        <div id="kpiAchievement" class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-600 tabular-nums">
+          0.0%
+        </div>
+        <div id="kpiAchievementDetail" class="mt-1 text-xs text-slate-500 tabular-nums">
+          ISO 4: 0% • ISO 6: 0% • ISO 14: 0%
+        </div>
+      </div>
+
+      <!-- Water Saturation (%) -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Water Saturation (%)</span>
+          <span class="text-xs font-medium text-sky-600">Kejenuhan Air</span>
+        </div>
+        <div id="kpiWaterSat" class="mt-2 text-2xl sm:text-3xl font-extrabold text-sky-700 tabular-nums">
+          0.0%
+        </div>
+        <div id="kpiWaterSatSub" class="mt-1 text-xs text-slate-500 tabular-nums">
+          Before: 0.0% • After: 0.0%
+        </div>
+      </div>
+
+      <!-- Perbandingan FT vs FS -->
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Ringkasan FT vs FS</span>
+          <span id="kpiRecordCount" class="text-xs font-semibold px-2 py-0.5 rounded bg-red-50 text-red-700">0 Unit</span>
+        </div>
+        <div id="kpiCategorySplit" class="mt-2 space-y-1 text-xs tabular-nums">
+          <div class="flex justify-between">
+            <span class="text-slate-600">Rata-rata FT:</span>
+            <span id="avgFtText" class="font-bold text-slate-900">-</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-600">Rata-rata FS:</span>
+            <span id="avgFsText" class="font-bold text-slate-900">-</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grafik -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Tren Kode ISO 4406 (4, 6, 14 µm)</h3>
+            <p class="text-xs text-slate-500">Semakin kecil nilai kode ISO, semakin bersih fluida (kontaminan makin rendah)</p>
+          </div>
+        </div>
+        <div class="h-64">
+          <canvas id="isoTrendChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <h3 class="text-sm font-bold text-slate-800">Water Saturation (%) &amp; Ketercapaian Target</h3>
+            <p class="text-xs text-slate-500">Perbandingan kadar saturasi air dan ketercapaian target per unit</p>
+          </div>
+        </div>
+        <div class="h-64">
+          <canvas id="waterAchChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabel Rekap Data & Baris Rata-rata -->
+    <section class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-slate-800">Rekap Monitoring Fuel Cleanliness (ISO 4406)</h3>
+          <p class="text-xs text-slate-500">Baris paling bawah menampilkan rata-rata otomatis sesuai filter kategori, bulan, dan tanggal</p>
+        </div>
+        <div id="tableSummaryNote" class="text-xs font-medium text-slate-600"></div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full text-xs border-collapse tabular-nums">
+          <thead>
+            <tr class="bg-slate-900 text-white text-left">
+              <th class="py-2.5 px-3 font-semibold">No</th>
+              <th class="py-2.5 px-3 font-semibold">Kategori</th>
+              <th class="py-2.5 px-3 font-semibold">No. Unit</th>
+              <th class="py-2.5 px-3 font-semibold">Lokasi / SPBI</th>
+              <th class="py-2.5 px-3 font-semibold">Tanggal</th>
+              <th class="py-2.5 px-3 font-semibold">Filter</th>
+              <th class="py-2.5 px-3 font-semibold">Before (4/6/14)</th>
+              <th class="py-2.5 px-3 font-semibold">After (4/6/14)</th>
+              <th class="py-2.5 px-3 font-semibold">Target</th>
+              <th class="py-2.5 px-3 font-semibold">Ketercapaian (%)</th>
+              <th class="py-2.5 px-3 font-semibold">Water Sat (%)</th>
+              <th class="py-2.5 px-3 font-semibold">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="monitoringTableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal Input Data Uji Baru -->
+  <div id="addDataModal" class="fixed inset-0 bg-slate-900/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl border border-slate-200 max-w-2xl w-full p-5 shadow-xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
+        <h3 class="text-base font-bold text-slate-900">Input Data Uji Fuel Cleanliness (HYDAC FCU1315)</h3>
+        <button id="btnCloseModal" type="button" class="text-slate-400 hover:text-slate-700 text-lg font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <form id="addReadingForm" class="mt-4 space-y-4 text-xs sm:text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Kategori</label>
+            <select name="kategori" required class="w-full px-3 py-2 rounded-lg border border-slate-300">
+              <option value="FT">FT (Fuel Truck)</option>
+              <option value="FS">FS (Fuel Station / Skid)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">No. Unit</label>
+            <input type="text" name="no_unit" required placeholder="contoh: FT2510 atau FS01" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Tanggal</label>
+            <input type="date" name="tanggal" required value="2026-12-16" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Lokasi / SPBI</label>
+            <input type="text" name="lokasi_spbi" required value="SPBI PPA" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Merk Filter</label>
+            <input type="text" name="filter_merk" value="SWI" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Ukuran Filter (µm)</label>
+            <input type="number" name="filter_size_um" value="10" step="0.1" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-800">Before Filter (ISO 4406)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">ISO 4</label>
+                <input type="number" name="before_iso_4" required step="0.1" value="21.5" class="w-full px-2 py-1.5 rounded border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">ISO 6</label>
+                <input type="number" name="before_iso_6" required step="0.1" value="20.1" class="w-full px-2 py-1.5 rounded border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">ISO 14</label>
+                <input type="number" name="before_iso_14" required step="0.1" value="16.5" class="w-full px-2 py-1.5 rounded border border-slate-300 bg-white" />
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2">
+            <div class="font-bold text-slate-800">After Filter (ISO 4406)</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">ISO 4</label>
+                <input type="number" name="after_iso_4" required step="0.1" value="18.5" class="w-full px-2 py-1.5 rounded border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">ISO 6</label>
+                <input type="number" name="after_iso_6" required step="0.1" value="16.8" class="w-full px-2 py-1.5 rounded border border-slate-300 bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-600 mb-1">ISO 14</label>
+                <input type="number" name="after_iso_14" required step="0.1" value="13.2" class="w-full px-2 py-1.5 rounded border border-slate-300 bg-white" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Target 4</label>
+            <input type="number" name="target_iso_4" value="18" step="0.1" class="w-full px-2 py-1.5 rounded border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Target 6</label>
+            <input type="number" name="target_iso_6" value="16" step="0.1" class="w-full px-2 py-1.5 rounded border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Target 14</label>
+            <input type="number" name="target_iso_14" value="13" step="0.1" class="w-full px-2 py-1.5 rounded border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Water Before (%)</label>
+            <input type="number" name="water_sat_before" value="28.0" step="0.01" class="w-full px-2 py-1.5 rounded border border-slate-300" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Water After (%)</label>
+            <input type="number" name="water_sat_after" value="24.5" step="0.01" class="w-full px-2 py-1.5 rounded border border-slate-300" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-slate-700 mb-1">Catatan (Note)</label>
+          <input type="text" name="note" placeholder="Catatan kondisi filter / sampling..." class="w-full px-3 py-2 rounded-lg border border-slate-300" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+          <button id="btnCancelModal" type="button" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold cursor-pointer">
+            Simpan Data
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY_ROWS = "ppa_fuel_cleanliness_rows_v1";
+    const STORAGE_KEY_URL = "ppa_fuel_cleanliness_sheets_url_v1";
+
+    const DEFAULT_ROWS = [
+      {
+        id: "ROW-001",
+        tanggal: "2026-12-15",
+        waktu: "21:06",
+        kategori: "FT",
+        no_unit: "FA52501AMM",
+        lokasi_spbi: "SPBI PPA",
+        sample_port: "GUN",
+        filter_merk: "SWI",
+        filter_size_um: 10,
+        start_flow: 4467682,
+        fuel_pass_test: 4763655,
+        fuel_pass_filter: 295973,
+        before_iso_4: 21.7,
+        before_iso_6: 20.9,
+        before_iso_14: 18.7,
+        after_iso_4: 19.7,
+        after_iso_6: 18.3,
+        after_iso_14: 14.6,
+        target_iso_4: 18,
+        target_iso_6: 16,
+        target_iso_14: 13,
+        water_sat_before: 26.37,
+        water_sat_after: 26.36,
+        note: "Rekap SPBI PPA"
+      },
+      {
+        id: "ROW-002",
+        tanggal: "2026-12-15",
+        waktu: "21:15",
+        kategori: "FT",
+        no_unit: "FT2510",
+        lokasi_spbi: "SPBI PPA",
+        sample_port: "GUN",
+        filter_merk: "SWI",
+        filter_size_um: 10,
+        start_flow: 5486420,
+        fuel_pass_test: 6542890,
+        fuel_pass_filter: 1056470,
+        before_iso_4: 22.2,
+        before_iso_6: 22.9,
+        before_iso_14: 19.9,
+        after_iso_4: 21.0,
+        after_iso_6: 19.8,
+        after_iso_14: 16.6,
+        target_iso_4: 18,
+        target_iso_6: 16,
+        target_iso_14: 13,
+        water_sat_before: 27.72,
+        water_sat_after: 41.48,
+        note: "Perlu pantau water sat after"
+      },
+      {
+        id: "ROW-003",
+        tanggal: "2026-12-15",
+        waktu: "21:02",
+        kategori: "FT",
+        no_unit: "FT2516",
+        lokasi_spbi: "SPBI PPA",
+        sample_port: "GUN",
+        filter_merk: "SWI",
+        filter_size_um: 10,
+        start_flow: 23900710,
+        fuel_pass_test: 24711642,
+        fuel_pass_filter: 810932,
+        before_iso_4: 19.8,
+        before_iso_6: 21.4,
+        before_iso_14: 14.8,
+        after_iso_4: 18.8,
+        after_iso_6: 17.2,
+        after_iso_14: 12.9,
+        target_iso_4: 18,
+        target_iso_6: 16,
+        target_iso_14: 13,
+        water_sat_before: 32.51,
+        water_sat_after: 28.64,
+        note: "ISO 14 sudah di bawah target"
+      },
+      {
+        id: "ROW-004",
+        tanggal: "2026-12-15",
+        waktu: "21:25",
+        kategori: "FT",
+        no_unit: "FT2503",
+        lokasi_spbi: "SPBI Bukit Asam",
+        sample_port: "GUN",
+        filter_merk: "SWI",
+        filter_size_um: 10,
+        start_flow: 6863529,
+        fuel_pass_test: 7202417,
+        fuel_pass_filter: 338888,
+        before_iso_4: 21.5,
+        before_iso_6: 20.1,
+        before_iso_14: 16.5,
+        after_iso_4: 19.8,
+        after_iso_6: 18.4,
+        after_iso_14: 14.7,
+        target_iso_4: 18,
+        target_iso_6: 16,
+        target_iso_14: 13,
+        water_sat_before: 30.49,
+        water_sat_after: 25.80,
+        note: "SPBI Bukit Asam"
+      },
+      {
+        id: "ROW-005",
+        tanggal: "2026-12-15",
+        waktu: "21:40",
+        kategori: "FS",
+        no_unit: "FS01-SKID",
+        lokasi_spbi: "SPBI PPA",
+        sample_port: "PORT-A",
+        filter_merk: "SWI",
+        filter_size_um: 10,
+        start_flow: 1120400,
+        fuel_pass_test: 1245900,
+        fuel_pass_filter: 125500,
+        before_iso_4: 20.4,
+        before_iso_6: 19.2,
+        before_iso_14: 15.8,
+        after_iso_4: 17.6,
+        after_iso_6: 15.8,
+        after_iso_14: 12.6,
+        target_iso_4: 18,
+        target_iso_6: 16,
+        target_iso_14: 13,
+        water_sat_before: 24.10,
+        water_sat_after: 19.85,
+        note: "Contoh data unit FS"
+      },
+      {
+        id: "ROW-006",
+        tanggal: "2026-12-16",
+        waktu: "09:30",
+        kategori: "FS",
+        no_unit: "FS02-SKID",
+        lokasi_spbi: "SPBI Bukit Asam",
+        sample_port: "PORT-B",
+        filter_merk: "SWI",
+        filter_size_um: 10,
+        start_flow: 890120,
+        fuel_pass_test: 965400,
+        fuel_pass_filter: 75280,
+        before_iso_4: 21.1,
+        before_iso_6: 19.7,
+        before_iso_14: 16.2,
+        after_iso_4: 17.9,
+        after_iso_6: 15.9,
+        after_iso_14: 12.8,
+        target_iso_4: 18,
+        target_iso_6: 16,
+        target_iso_14: 13,
+        water_sat_before: 22.90,
+        water_sat_after: 18.40,
+        note: "Contoh data unit FS"
+      }
+    ];
+
+    let rows = loadRows();
+    let isoChartInstance = null;
+    let waterAchChartInstance = null;
+
+    function loadRows() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ROWS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
+      return structuredClone(DEFAULT_ROWS);
+    }
+
+    function saveRows(data) {
+      rows = data;
+      localStorage.setItem(STORAGE_KEY_ROWS, JSON.stringify(rows));
+    }
+
+    function computeRowMetrics(row) {
+      const ach4 = row.after_iso_4 > 0 ? (Number(row.target_iso_4) / Number(row.after_iso_4)) * 100 : 0;
+      const ach6 = row.after_iso_6 > 0 ? (Number(row.target_iso_6) / Number(row.after_iso_6)) * 100 : 0;
+      const ach14 = row.after_iso_14 > 0 ? (Number(row.target_iso_14) / Number(row.after_iso_14)) * 100 : 0;
+      const achAvg = (ach4 + ach6 + ach14) / 3;
+      return { ach4, ach6, ach14, achAvg };
+    }
+
+    function averageList(list) {
+      if (!list.length) return null;
+      const sum = (fn) => list.reduce((acc, item) => acc + Number(fn(item) || 0), 0) / list.length;
+      return {
+        count: list.length,
+        before4: sum((r) => r.before_iso_4),
+        before6: sum((r) => r.before_iso_6),
+        before14: sum((r) => r.before_iso_14),
+        after4: sum((r) => r.after_iso_4),
+        after6: sum((r) => r.after_iso_6),
+        after14: sum((r) => r.after_iso_14),
+        target4: sum((r) => r.target_iso_4),
+        target6: sum((r) => r.target_iso_6),
+        target14: sum((r) => r.target_iso_14),
+        ach4: sum((r) => computeRowMetrics(r).ach4),
+        ach6: sum((r) => computeRowMetrics(r).ach6),
+        ach14: sum((r) => computeRowMetrics(r).ach14),
+        achAvg: sum((r) => computeRowMetrics(r).achAvg),
+        waterBefore: sum((r) => r.water_sat_before),
+        waterAfter: sum((r) => r.water_sat_after)
+      };
+    }
+
+    function getFilteredRows() {
+      const category = document.getElementById("filterCategory").value;
+      const month = document.getElementById("filterMonth").value;
+      const dateFrom = document.getElementById("filterDateFrom").value;
+      const dateTo = document.getElementById("filterDateTo").value;
+      const location = document.getElementById("filterLocation").value;
+
+      return rows.filter((r) => {
+        if (category !== "ALL" && r.kategori !== category) return false;
+        if (month && !String(r.tanggal || "").startsWith(month)) return false;
+        if (dateFrom && r.tanggal < dateFrom) return false;
+        if (dateTo && r.tanggal > dateTo) return false;
+        if (location !== "ALL" && r.lokasi_spbi !== location) return false;
+        return true;
+      });
+    }
+
+    function renderAll() {
+      const category = document.getElementById("filterCategory").value;
+      const month = document.getElementById("filterMonth").value;
+      const dateFrom = document.getElementById("filterDateFrom").value;
+      const dateTo = document.getElementById("filterDateTo").value;
+      const stage = document.getElementById("filterStage").value;
+
+      const filtered = getFilteredRows();
+      const overallAvg = averageList(filtered);
+      const ftAvg = averageList(filtered.filter((r) => r.kategori === "FT"));
+      const fsAvg = averageList(filtered.filter((r) => r.kategori === "FS"));
+
+      const catLabel =
+        category === "ALL"
+          ? "Semua Kategori (FT & FS)"
+          : category === "FT"
+          ? "Kategori FT"
+          : "Kategori FS";
+
+      document.getElementById("avgBannerTitle").textContent =
+        category === "ALL"
+          ? "Rata-rata Keseluruhan (Semua Kategori — FT & FS)"
+          : `Rata-rata ${catLabel}`;
+
+      document.getElementById("avgBannerSubtitle").textContent =
+        `Bulan ${month || "Semua"} • Rentang ${dateFrom || "-"} s.d. ${dateTo || "-"} • ${filtered.length} data terpilih`;
+
+      const badgesEl = document.getElementById("avgBannerBadges");
+      if (overallAvg) {
+        const c4 = stage === "before" ? overallAvg.before4 : overallAvg.after4;
+        const c6 = stage === "before" ? overallAvg.before6 : overallAvg.after6;
+        const c14 = stage === "before" ? overallAvg.before14 : overallAvg.after14;
+        badgesEl.innerHTML = `
+          <span class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-800 font-semibold">
+            ISO Avg: ${c4.toFixed(1)} / ${c6.toFixed(1)} / ${c14.toFixed(1)}
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">
+            Ketercapaian Avg: ${overallAvg.achAvg.toFixed(1)}%
+          </span>
+          <span class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 font-semibold">
+            Water Sat After Avg: ${overallAvg.waterAfter.toFixed(1)}%
+          </span>
+        `;
+      } else {
+        badgesEl.innerHTML = `<span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 font-medium">Tidak ada data pada filter ini</span>`;
+      }
+
+      const stageText =
+        stage === "before" ? "Before Filter" : stage === "compare" ? "After Filter (Perbandingan)" : "After Filter";
+      document.getElementById("kpiStageLabel").textContent = stageText;
+
+      if (overallAvg) {
+        const show4 = stage === "before" ? overallAvg.before4 : overallAvg.after4;
+        const show6 = stage === "before" ? overallAvg.before6 : overallAvg.after6;
+        const show14 = stage === "before" ? overallAvg.before14 : overallAvg.after14;
+
+        document.getElementById("kpiIsoCode").textContent =
+          `${show4.toFixed(1)} / ${show6.toFixed(1)} / ${show14.toFixed(1)}`;
+        document.getElementById("kpiIsoSub").textContent =
+          `Target Avg: ${overallAvg.target4.toFixed(0)} / ${overallAvg.target6.toFixed(0)} / ${overallAvg.target14.toFixed(0)} (Rata-rata ${overallAvg.count} data)`;
+        document.getElementById("kpiAchievement").textContent = `${overallAvg.achAvg.toFixed(1)}%`;
+        document.getElementById("kpiAchievementDetail").textContent =
+          `ISO 4: ${overallAvg.ach4.toFixed(0)}% • ISO 6: ${overallAvg.ach6.toFixed(0)}% • ISO 14: ${overallAvg.ach14.toFixed(0)}%`;
+        document.getElementById("kpiWaterSat").textContent = `${overallAvg.waterAfter.toFixed(1)}%`;
+        document.getElementById("kpiWaterSatSub").textContent =
+          `Before Avg: ${overallAvg.waterBefore.toFixed(1)}% • After Avg: ${overallAvg.waterAfter.toFixed(1)}%`;
+      } else {
+        document.getElementById("kpiIsoCode").textContent = "- / - / -";
+        document.getElementById("kpiIsoSub").textContent = "Target: 18 / 16 / 13";
+        document.getElementById("kpiAchievement").textContent = "0.0%";
+        document.getElementById("kpiAchievementDetail").textContent = "ISO 4: 0% • ISO 6: 0% • ISO 14: 0%";
+        document.getElementById("kpiWaterSat").textContent = "0.0%";
+        document.getElementById("kpiWaterSatSub").textContent = "Before Avg: 0.0% • After Avg: 0.0%";
+      }
+
+      document.getElementById("kpiRecordCount").textContent = `${filtered.length} Data`;
+      document.getElementById("avgFtText").textContent = ftAvg
+        ? `${ftAvg.after4.toFixed(1)}/${ftAvg.after6.toFixed(1)}/${ftAvg.after14.toFixed(1)} (${ftAvg.achAvg.toFixed(0)}%, n=${ftAvg.count})`
+        : "-";
+      document.getElementById("avgFsText").textContent = fsAvg
+        ? `${fsAvg.after4.toFixed(1)}/${fsAvg.after6.toFixed(1)}/${fsAvg.after14.toFixed(1)} (${fsAvg.achAvg.toFixed(0)}%, n=${fsAvg.count})`
+        : "-";
+
+      renderTable(filtered, overallAvg, stage);
+      renderCharts(filtered, stage);
+    }
+
+    function renderTable(filtered, overallAvg, stage) {
+      const tbody = document.getElementById("monitoringTableBody");
+      document.getElementById("tableSummaryNote").textContent =
+        `Menampilkan ${filtered.length} baris`;
+
+      if (!filtered.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="12" class="py-6 px-4 text-center text-slate-500">
+              Belum ada data untuk filter tanggal/bulan/kategori yang dipilih.
+            </td>
+          </tr>`;
+        return;
+      }
+
+      const dataHtml = filtered
+        .map((r, idx) => {
+          const m = computeRowMetrics(r);
+          const badgeClass =
+            r.kategori === "FT"
+              ? "bg-red-50 text-red-700 border-red-200"
+              : "bg-blue-50 text-blue-700 border-blue-200";
+          const afterHighlight =
+            stage === "after" || stage === "compare" ? "font-bold text-slate-900" : "text-slate-700";
+          const beforeHighlight =
+            stage === "before" || stage === "compare" ? "font-bold text-slate-900" : "text-slate-600";
+
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3">${idx + 1}</td>
+              <td class="py-2 px-3">
+                <span class="px-2 py-0.5 rounded-full border text-[11px] font-semibold ${badgeClass}">${r.kategori}</span>
+              </td>
+              <td class="py-2 px-3 font-semibold text-slate-800">${r.no_unit}</td>
+              <td class="py-2 px-3 text-slate-600">${r.lokasi_spbi}</td>
+              <td class="py-2 px-3 text-slate-600">${r.tanggal}</td>
+              <td class="py-2 px-3 text-slate-600">${r.filter_merk || "-"} ${r.filter_size_um ? r.filter_size_um + "µ" : ""}</td>
+              <td class="py-2 px-3 ${beforeHighlight}">${Number(r.before_iso_4).toFixed(1)} / ${Number(r.before_iso_6).toFixed(1)} / ${Number(r.before_iso_14).toFixed(1)}</td>
+              <td class="py-2 px-3 ${afterHighlight}">${Number(r.after_iso_4).toFixed(1)} / ${Number(r.after_iso_6).toFixed(1)} / ${Number(r.after_iso_14).toFixed(1)}</td>
+              <td class="py-2 px-3 text-slate-600">${Number(r.target_iso_4).toFixed(0)} / ${Number(r.target_iso_6).toFixed(0)} / ${Number(r.target_iso_14).toFixed(0)}</td>
+              <td class="py-2 px-3 font-semibold text-emerald-700">${m.achAvg.toFixed(0)}%</td>
+              <td class="py-2 px-3 text-sky-700">${Number(r.water_sat_before).toFixed(1)}% &rarr; ${Number(r.water_sat_after).toFixed(1)}%</td>
+              <td class="py-2 px-3">
+                <button type="button" onclick="deleteRow('${r.id}')" class="text-red-600 hover:underline font-medium cursor-pointer">
+                  Hapus
+                </button>
+              </td>
+            </tr>`;
+        })
+        .join("");
+
+      const avgRowHtml = overallAvg
+        ? `
+          <tr class="bg-amber-50/90 font-bold text-slate-900 border-t-2 border-amber-300">
+            <td class="py-2.5 px-3" colspan="6">
+              RATA-RATA KESELURUHAN (${overallAvg.count} data)
+            </td>
+            <td class="py-2.5 px-3">${overallAvg.before4.toFixed(1)} / ${overallAvg.before6.toFixed(1)} / ${overallAvg.before14.toFixed(1)}</td>
+            <td class="py-2.5 px-3">${overallAvg.after4.toFixed(1)} / ${overallAvg.after6.toFixed(1)} / ${overallAvg.after14.toFixed(1)}</td>
+            <td class="py-2.5 px-3">${overallAvg.target4.toFixed(1)} / ${overallAvg.target6.toFixed(1)} / ${overallAvg.target14.toFixed(1)}</td>
+            <td class="py-2.5 px-3 text-emerald-700">${overallAvg.achAvg.toFixed(1)}%</td>
+            <td class="py-2.5 px-3 text-sky-700">${overallAvg.waterBefore.toFixed(1)}% &rarr; ${overallAvg.waterAfter.toFixed(1)}%</td>
+            <td class="py-2.5 px-3">-</td>
+          </tr>`
+        : "";
+
+      tbody.innerHTML = dataHtml + avgRowHtml;
+    }
+
+    function renderCharts(filtered, stage) {
+      const labels = filtered.map((r) => `${r.no_unit} (${r.tanggal.slice(5)})`);
+      const useBefore = stage === "before";
+
+      const iso4Data = filtered.map((r) => (useBefore ? r.before_iso_4 : r.after_iso_4));
+      const iso6Data = filtered.map((r) => (useBefore ? r.before_iso_6 : r.after_iso_6));
+      const iso14Data = filtered.map((r) => (useBefore ? r.before_iso_14 : r.after_iso_14));
+
+      if (isoChartInstance) isoChartInstance.destroy();
+      isoChartInstance = new Chart(document.getElementById("isoTrendChart"), {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            { label: "ISO ≥4 µm", data: iso4Data, borderColor: "#dc2626", backgroundColor: "#dc2626", tension: 0.25 },
+            { label: "ISO ≥6 µm", data: iso6Data, borderColor: "#2563eb", backgroundColor: "#2563eb", tension: 0.25 },
+            { label: "ISO ≥14 µm", data: iso14Data, borderColor: "#0f766e", backgroundColor: "#0f766e", tension: 0.25 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: false, suggestedMin: 8, suggestedMax: 26 } }
+        }
+      });
+
+      const waterAfterData = filtered.map((r) => r.water_sat_after);
+      const achAvgData = filtered.map((r) => Number(computeRowMetrics(r).achAvg.toFixed(1)));
+
+      if (waterAchChartInstance) waterAchChartInstance.destroy();
+      waterAchChartInstance = new Chart(document.getElementById("waterAchChart"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "Water Sat After (%)", data: waterAfterData, backgroundColor: "#0284c7", borderRadius: 4 },
+            { label: "Ketercapaian Avg (%)", data: achAvgData, backgroundColor: "#16a34a", borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true } }
+        }
+      });
+    }
+
+    function deleteRow(id) {
+      saveRows(rows.filter((r) => r.id !== id));
+      renderAll();
+    }
+
+    function exportCsv() {
+      const filtered = getFilteredRows();
+      const headers = [
+        "id", "tanggal", "waktu", "kategori", "no_unit", "lokasi_spbi", "sample_port",
+        "filter_merk", "filter_size_um", "start_flow", "fuel_pass_test", "fuel_pass_filter",
+        "before_iso_4", "before_iso_6", "before_iso_14",
+        "after_iso_4", "after_iso_6", "after_iso_14",
+        "target_iso_4", "target_iso_6", "target_iso_14",
+        "ach_iso_4", "ach_iso_6", "ach_iso_14", "ach_avg",
+        "water_sat_before", "water_sat_after", "note"
+      ];
+
+      const lines = [headers.join(",")];
+      for (const r of filtered) {
+        const m = computeRowMetrics(r);
+        const vals = [
+          r.id, r.tanggal, r.waktu || "", r.kategori, r.no_unit, r.lokasi_spbi, r.sample_port || "GUN",
+          r.filter_merk || "", r.filter_size_um || "", r.start_flow || "", r.fuel_pass_test || "", r.fuel_pass_filter || "",
+          r.before_iso_4, r.before_iso_6, r.before_iso_14,
+          r.after_iso_4, r.after_iso_6, r.after_iso_14,
+          r.target_iso_4, r.target_iso_6, r.target_iso_14,
+          m.ach4.toFixed(1), m.ach6.toFixed(1), m.ach14.toFixed(1), m.achAvg.toFixed(1),
+          r.water_sat_before, r.water_sat_after, `"${String(r.note || "").replace(/"/g, '""')}"`
+        ];
+        lines.push(vals.join(","));
+      }
+
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `rekap-fuel-cleanliness-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    async function pullFromSheets() {
+      const url = document.getElementById("sheetsWebhookUrl").value.trim();
+      localStorage.setItem(STORAGE_KEY_URL, url);
+      if (!url) {
+        alert("Masukkan URL Google Apps Script Web App terlebih dahulu.");
+        return;
+      }
+      const statusEl = document.getElementById("syncStatusText");
+      statusEl.textContent = "Mengambil data dari Google Sheets...";
+      try {
+        const res = await fetch(url);
+        const json = await res.json();
+        const incoming = Array.isArray(json.rows) ? json.rows : Array.isArray(json) ? json : [];
+        if (incoming.length > 0) {
+          saveRows(incoming);
+          document.getElementById("dataSourceBadge").textContent = "Mode: Google Sheets";
+          statusEl.textContent = `Berhasil memuat ${incoming.length} baris dari Sheets`;
+          renderAll();
+        } else {
+          statusEl.textContent = "Sheet kosong atau format respons belum sesuai";
+        }
+      } catch (err) {
+        statusEl.textContent = "Gagal memuat dari Sheets (cek izin deploy Web App)";
+      }
+    }
+
+    async function pushFilteredToSheets() {
+      const url = document.getElementById("sheetsWebhookUrl").value.trim();
+      localStorage.setItem(STORAGE_KEY_URL, url);
+      if (!url) {
+        alert("Masukkan URL Google Apps Script Web App terlebih dahulu.");
+        return;
+      }
+      const filtered = getFilteredRows().map((r) => {
+        const m = computeRowMetrics(r);
+        return {
+          ...r,
+          ach_iso_4: Number(m.ach4.toFixed(1)),
+          ach_iso_6: Number(m.ach6.toFixed(1)),
+          ach_iso_14: Number(m.ach14.toFixed(1)),
+          ach_avg: Number(m.achAvg.toFixed(1))
+        };
+      });
+
+      const statusEl = document.getElementById("syncStatusText");
+      statusEl.textContent = `Mengirim ${filtered.length} baris ke Google Sheets...`;
+      try {
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "upsert_rows", rows: filtered })
+        });
+        document.getElementById("dataSourceBadge").textContent = "Mode: Google Sheets";
+        statusEl.textContent = `Terkirim ${filtered.length} baris ke Sheets`;
+      } catch (err) {
+        statusEl.textContent = "Gagal mengirim data ke Sheets";
+      }
+    }
+
+    // Event Listeners
+    ["filterCategory", "filterMonth", "filterDateFrom", "filterDateTo", "filterLocation", "filterStage"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", renderAll);
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", exportCsv);
+    document.getElementById("btnPullSheets").addEventListener("click", pullFromSheets);
+    document.getElementById("btnSyncFilteredSheets").addEventListener("click", pushFilteredToSheets);
+
+    document.getElementById("btnResetDemo").addEventListener("click", () => {
+      saveRows(structuredClone(DEFAULT_ROWS));
+      document.getElementById("dataSourceBadge").textContent = "Mode: Lokal / Demo";
+      renderAll();
+    });
+
+    const modal = document.getElementById("addDataModal");
+    document.getElementById("btnOpenAddModal").addEventListener("click", () => {
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    });
+    document.getElementById("btnCloseModal").addEventListener("click", () => {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    });
+    document.getElementById("btnCancelModal").addEventListener("click", () => {
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    });
+
+    document.getElementById("addReadingForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const now = new Date();
+      const newRow = {
+        id: "ROW-" + Date.now(),
+        tanggal: fd.get("tanggal"),
+        waktu: now.toTimeString().slice(0, 5),
+        kategori: fd.get("kategori"),
+        no_unit: String(fd.get("no_unit")).trim().toUpperCase(),
+        lokasi_spbi: String(fd.get("lokasi_spbi")).trim(),
+        sample_port: "GUN",
+        filter_merk: String(fd.get("filter_merk") || "SWI").trim(),
+        filter_size_um: Number(fd.get("filter_size_um") || 10),
+        start_flow: 0,
+        fuel_pass_test: 0,
+        fuel_pass_filter: 0,
+        before_iso_4: Number(fd.get("before_iso_4")),
+        before_iso_6: Number(fd.get("before_iso_6")),
+        before_iso_14: Number(fd.get("before_iso_14")),
+        after_iso_4: Number(fd.get("after_iso_4")),
+        after_iso_6: Number(fd.get("after_iso_6")),
+        after_iso_14: Number(fd.get("after_iso_14")),
+        target_iso_4: Number(fd.get("target_iso_4") || 18),
+        target_iso_6: Number(fd.get("target_iso_6") || 16),
+        target_iso_14: Number(fd.get("target_iso_14") || 13),
+        water_sat_before: Number(fd.get("water_sat_before") || 0),
+        water_sat_after: Number(fd.get("water_sat_after") || 0),
+        note: String(fd.get("note") || "").trim()
+      };
+
+      saveRows([newRow, ...rows]);
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      renderAll();
+
+      const url = document.getElementById("sheetsWebhookUrl").value.trim();
+      if (url) {
+        const m = computeRowMetrics(newRow);
+        try {
+          await fetch(url, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "upsert_rows",
+              rows: [{
+                ...newRow,
+                ach_iso_4: Number(m.ach4.toFixed(1)),
+                ach_iso_6: Number(m.ach6.toFixed(1)),
+                ach_iso_14: Number(m.ach14.toFixed(1)),
+                ach_avg: Number(m.achAvg.toFixed(1))
+              }]
+            })
+          });
+          document.getElementById("syncStatusText").textContent = `Data ${newRow.no_unit} dikirim ke Google Sheets`;
+        } catch (err) {}
+      }
+    });
+
+    const savedUrl = localStorage.getItem(STORAGE_KEY_URL);
+    if (savedUrl) document.getElementById("sheetsWebhookUrl").value = savedUrl;
+    renderAll();
+  </script>
+</body>
+</html>
