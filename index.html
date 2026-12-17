@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="id">
-<head>
+  <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fuel Cleanliness Monitoring</title>
+  <title>Fuel Cleanliness Monitoring - PPA</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -167,157 +167,112 @@
           </div>
         </div>
       </div>
-    </section>
 
-    <!-- Main Bento Grid matching reference screenshot -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-      <!-- Left Column (7 cols): Kode Kebersihan ISO 4406 + 3 Channel Cards + Perbandingan Performa Filter -->
-      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col justify-between space-y-4">
-        <div>
-          <!-- Unit Tag & Target ISO Header -->
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-wrap text-xs">
-              <span id="unitCodeBadge" class="px-2.5 py-0.5 rounded-md font-extrabold bg-slate-900 text-white tabular-nums">FT2510</span>
-              <span id="unitCategoryBadge" class="px-2.5 py-0.5 rounded-md font-semibold bg-blue-50 text-blue-700 border border-blue-200">Fuel Truck (FT)</span>
-              <span id="unitLocationPortText" class="font-medium text-slate-500">SPBI PPA • Port GUN</span>
-            </div>
-
-            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 tabular-nums">
-              <span>Target ISO:</span>
-              <span>4µm</span>
-              <input id="targetIso4" type="number" step="0.5" min="1" max="30" onchange="updateUnitTargets()" class="w-11 rounded-md border border-slate-300 px-1.5 py-0.5 text-center font-bold text-slate-900" />
-              <span>/</span>
-              <span>6µm</span>
-              <input id="targetIso6" type="number" step="0.5" min="1" max="30" onchange="updateUnitTargets()" class="w-11 rounded-md border border-slate-300 px-1.5 py-0.5 text-center font-bold text-slate-900" />
-              <span>/</span>
-              <span>14µm</span>
-              <input id="targetIso14" type="number" step="0.5" min="1" max="30" onchange="updateUnitTargets()" class="w-11 rounded-md border border-slate-300 px-1.5 py-0.5 text-center font-bold text-slate-900" />
-            </div>
-          </div>
-
-          <div id="activeStageHeadline" class="mt-2 text-xs font-semibold text-slate-600">
-            Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span class="text-rose-600 font-bold">After Filter</span>
-          </div>
-
-          <!-- Big ISO Code + Filter & Fuel Pass Metadata -->
-          <div class="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div>
-              <div id="heroIsoCodeString" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">
-                18.3 / 14.6 / 16.6
-              </div>
-              <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                <span id="heroCompliancePill" class="px-2.5 py-1 rounded-md font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
-                  Ketercapaian After Filter: 95.4%
-                </span>
-                <span id="heroStatusSummaryPill" class="px-2.5 py-1 rounded-md font-semibold bg-rose-50 text-rose-700 border border-rose-200">
-                  Ada Kanal di Atas Target
-                </span>
-              </div>
-            </div>
-
-            <div class="bg-slate-50/90 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-[11px] space-y-1 tabular-nums shrink-0">
-              <div class="flex items-center justify-between gap-4">
-                <span class="text-slate-500">Filter:</span>
-                <span id="metaFilterInfo" class="font-bold text-slate-800">SWI • 10 µm</span>
-              </div>
-              <div class="flex items-center justify-between gap-4">
-                <span class="text-slate-500">Fuel Pass Filter:</span>
-                <span id="metaFuelPassFilter" class="font-bold text-slate-800">1.056.470</span>
-              </div>
-              <div class="flex items-center justify-between gap-4">
-                <span class="text-slate-500">Waktu Ukur:</span>
-                <span id="metaMeasureTime" class="font-semibold text-slate-700">2026-12-15 • 01:53</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 3 Sub-Cards: ISO ≥ 4 µm, ISO ≥ 6 µm, ISO ≥ 14 µm -->
-          <div id="channelCardsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4"></div>
+      <!-- Penyortiran & Filter Waktu: Per Bulan, Per Tahun, Custom Periode -->
+      <div class="mt-3 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <div class="lg:col-span-2">
+          <label for="monthFilter" class="block text-[11px] font-semibold text-slate-500 mb-1">Sortir / Filter Bulan</label>
+          <select
+            id="monthFilter"
+            onchange="handlePeriodFilterChange()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-600"
+          >
+            <option value="ALL">Semua Bulan</option>
+          </select>
         </div>
 
-        <!-- Perbandingan Performa Filter — Before Filter vs. After Filter -->
-        <div class="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5">
-            <div class="text-[11px] font-bold tracking-wide text-slate-700 uppercase">
-              Perbandingan Performa Filter — Before Filter vs. After Filter
-            </div>
-            <span id="filterTrendBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-              Penurunan Kode Partikel Aktif
-            </span>
-          </div>
-          <div id="beforeAfterDeltaGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        <div class="lg:col-span-2">
+          <label for="yearFilter" class="block text-[11px] font-semibold text-slate-500 mb-1">Sortir / Filter Tahun</label>
+          <select
+            id="yearFilter"
+            onchange="handlePeriodFilterChange()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-600"
+          >
+            <option value="ALL">Semua Tahun</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <label for="customStartDate" class="block text-[11px] font-semibold text-slate-500 mb-1">Custom Periode Dari</label>
+          <input
+            id="customStartDate"
+            type="date"
+            onchange="handlePeriodFilterChange()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-600 tabular-nums"
+          />
+        </div>
+
+        <div class="lg:col-span-2">
+          <label for="customEndDate" class="block text-[11px] font-semibold text-slate-500 mb-1">Custom Periode Sampai</label>
+          <input
+            id="customEndDate"
+            type="date"
+            onchange="handlePeriodFilterChange()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-600 tabular-nums"
+          />
+        </div>
+
+        <div class="lg:col-span-2">
+          <label for="periodSortOrder" class="block text-[11px] font-semibold text-slate-500 mb-1">Urutan Waktu</label>
+          <select
+            id="periodSortOrder"
+            onchange="handlePeriodFilterChange()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-600"
+          >
+            <option value="DEFAULT">Default (Urutan Data)</option>
+            <option value="DATE_DESC">Tanggal Terbaru → Terlama</option>
+            <option value="DATE_ASC">Tanggal Terlama → Terbaru</option>
+          </select>
+        </div>
+
+        <div class="lg:col-span-2">
+          <button
+            type="button"
+            onclick="resetPeriodFilters()"
+            class="w-full rounded-xl border border-slate-300 bg-slate-50 hover:bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700 transition cursor-pointer"
+          >
+            Reset Periode
+          </button>
         </div>
       </div>
+    </section>
 
-      <!-- Right Column (5 cols): Water Saturation (%), Flow Counter, Rata-rata Ketercapaian (Filter) -->
-      <div class="lg:col-span-5 flex flex-col gap-4">
-        <!-- Water Saturation (%) Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Water Saturation (%)</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
-              Sensor FCU
-            </span>
-          </div>
-
-          <div class="mt-2 flex items-baseline justify-between gap-2 flex-wrap">
-            <div id="waterSatHeroValue" class="text-3xl font-extrabold text-slate-900 tabular-nums">41.48%</div>
-            <div id="waterSatBeforeAfterText" class="text-xs text-slate-500 tabular-nums">
-              Before: 27.72% → After: 41.48%
-            </div>
-          </div>
-
-          <div class="mt-3 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-            <div id="waterSatProgressBar" class="h-full rounded-full bg-blue-600 transition-all duration-300" style="width: 41.48%;"></div>
-          </div>
-
-          <p class="mt-2 text-[11px] text-slate-500">
-            100% = titik saturasi (air bebas mulai terpisah). Pantau perubahan Before vs. After filter.
-          </p>
+    <!-- Cards Rata-rata Cleanliness Ketercapaian per Lokasi & Keseluruhan -->
+    <section aria-label="Rata-rata Cleanliness Ketercapaian" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata SPBI PPA</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Ketercapaian</span>
         </div>
+        <div id="avgComplianceSpbiPpa" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
+        <div id="countComplianceSpbiPpa" class="mt-0.5 text-[11px] text-slate-500 tabular-nums">0 data</div>
+      </div>
 
-        <!-- Suhu Fluida & Flow Counter Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Suhu Fluida &amp; Flow Counter</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Flow OK
-            </span>
-          </div>
-        <!-- Flow Counter Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Flow Counter</span>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              Flow OK
-            </span>
-          </div>
-
-          <div class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3">
-            <div class="text-[11px] font-semibold text-slate-500">Start → Flow Test</div>
-            <div id="startFlowHeroValue" class="mt-1 text-base font-extrabold text-slate-900 tabular-nums">5.486.420</div>
-            <div id="endFlowHeroValue" class="mt-0.5 text-xs font-semibold text-slate-600 tabular-nums">→ 6.542.890</div>
-          </div>
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata SPBI BA</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Ketercapaian</span>
         </div>
+        <div id="avgComplianceSpbiBa" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
+        <div id="countComplianceSpbiBa" class="mt-0.5 text-[11px] text-slate-500 tabular-nums">0 data</div>
+      </div>
 
-        <!-- Rata-rata Ketercapaian (Filter) Card -->
-        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex-1 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata Ketercapaian (Filter)</span>
-              <span class="text-[11px] font-medium text-slate-400">Target vs Aktual</span>
-            </div>
-
-            <div class="mt-2 flex items-baseline gap-2.5 flex-wrap">
-              <div id="avgComplianceHero" class="text-3xl font-extrabold text-slate-900 tabular-nums">95.4%</div>
-              <div id="avgComplianceCountText" class="text-xs text-slate-500 tabular-nums">Dari 10 data tersimpan</div>
-            </div>
-          </div>
-
-          <div id="unitNoteBanner" class="mt-3 rounded-xl bg-amber-50/80 border border-amber-200/80 px-3 py-2 text-xs font-medium text-amber-950">
-            Catatan (FT2510): SPBI PPA • Flow test terukur
-          </div>
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata Fuel Station Area</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">Ketercapaian</span>
         </div>
+        <div id="avgComplianceFuelStation" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
+        <div id="countComplianceFuelStation" class="mt-0.5 text-[11px] text-slate-500 tabular-nums">0 data</div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata Keseluruhan</span>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">All Scope</span>
+        </div>
+        <div id="avgComplianceOverall" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
+        <div id="countComplianceOverall" class="mt-0.5 text-[11px] text-slate-500 tabular-nums">0 data</div>
       </div>
     </section>
 
@@ -659,6 +614,11 @@
       categoryFilter: 'ALL', // 'ALL' | 'FT' | 'FS' | 'TR'
       locationFilter: 'ALL',
       dateFilter: '2026-12-15',
+      monthFilter: 'ALL',
+      yearFilter: 'ALL',
+      customStartDate: '',
+      customEndDate: '',
+      periodSortOrder: 'DEFAULT', // 'DEFAULT' | 'DATE_DESC' | 'DATE_ASC'
       selectedUnitId: 'rec-ft2510',
       activeStage: 'AFTER' // 'AFTER' | 'BEFORE'
     };
@@ -709,12 +669,126 @@
     }
 
     function getFilteredRecords() {
-      return state.records.filter((r) => {
+      const filtered = state.records.filter((r) => {
         if (state.categoryFilter !== 'ALL' && r.category !== state.categoryFilter) return false;
         if (state.locationFilter !== 'ALL' && r.location !== state.locationFilter) return false;
         if (state.dateFilter !== 'ALL' && r.date !== state.dateFilter) return false;
+
+        const dateStr = String(r.date || '');
+        if (state.yearFilter !== 'ALL' && !dateStr.startsWith(`${state.yearFilter}-`)) return false;
+        if (state.monthFilter !== 'ALL') {
+          // Format monthFilter: 'YYYY-MM' atau '01'..'12'
+          if (state.monthFilter.includes('-')) {
+            if (!dateStr.startsWith(state.monthFilter)) return false;
+          } else {
+            const parts = dateStr.split('-');
+            if (parts[1] !== state.monthFilter) return false;
+          }
+        }
+        if (state.customStartDate && dateStr && dateStr < state.customStartDate) return false;
+        if (state.customEndDate && dateStr && dateStr > state.customEndDate) return false;
         return true;
       });
+
+      if (state.periodSortOrder === 'DATE_ASC') {
+        return [...filtered].sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+      }
+      if (state.periodSortOrder === 'DATE_DESC') {
+        return [...filtered].sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      }
+      return filtered;
+    }
+
+    function syncPeriodDropdowns() {
+      const monthSelect = document.getElementById('monthFilter');
+      const yearSelect = document.getElementById('yearFilter');
+      if (!monthSelect || !yearSelect) return;
+
+      const years = new Set();
+      const months = new Set();
+      state.records.forEach((r) => {
+        const d = String(r.date || '');
+        const match = d.match(/^(\d{4})-(\d{2})-\d{2}$/);
+        if (match) {
+          years.add(match[1]);
+          months.add(`${match[1]}-${match[2]}`);
+        }
+      });
+      ['2025', '2026', '2027'].forEach((y) => years.add(y));
+
+      const sortedYears = Array.from(years).sort();
+      const currentYear = state.yearFilter;
+      yearSelect.innerHTML =
+        `<option value="ALL">Semua Tahun</option>` +
+        sortedYears.map((y) => `<option value="${y}">${y}</option>`).join('');
+      yearSelect.value = Array.from(yearSelect.options).some((o) => o.value === currentYear)
+        ? currentYear
+        : 'ALL';
+
+      const monthNames = {
+        '01': 'Januari', '02': 'Februari', '03': 'Maret', '04': 'April',
+        '05': 'Mei', '06': 'Juni', '07': 'Juli', '08': 'Agustus',
+        '09': 'September', '10': 'Oktober', '11': 'November', '12': 'Desember'
+      };
+      const sortedMonths = Array.from(months).sort();
+      const currentMonth = state.monthFilter;
+      monthSelect.innerHTML =
+        `<option value="ALL">Semua Bulan</option>` +
+        sortedMonths
+          .map((ym) => {
+            const [y, m] = ym.split('-');
+            return `<option value="${ym}">${monthNames[m] || m} ${y}</option>`;
+          })
+          .join('');
+      monthSelect.value = Array.from(monthSelect.options).some((o) => o.value === currentMonth)
+        ? currentMonth
+        : 'ALL';
+    }
+
+    function handlePeriodFilterChange() {
+      state.monthFilter = document.getElementById('monthFilter')?.value || 'ALL';
+      state.yearFilter = document.getElementById('yearFilter')?.value || 'ALL';
+      state.customStartDate = document.getElementById('customStartDate')?.value || '';
+      state.customEndDate = document.getElementById('customEndDate')?.value || '';
+      state.periodSortOrder = document.getElementById('periodSortOrder')?.value || 'DEFAULT';
+
+      // Jika user memilih bulan/tahun/custom periode, set dateFilter ke ALL agar tidak bentrok dengan satu tanggal saja
+      if (
+        state.monthFilter !== 'ALL' ||
+        state.yearFilter !== 'ALL' ||
+        state.customStartDate ||
+        state.customEndDate
+      ) {
+        state.dateFilter = 'ALL';
+        const dateEl = document.getElementById('dateFilter');
+        if (dateEl) dateEl.value = 'ALL';
+      }
+
+      syncUnitDropdown();
+      renderAll();
+    }
+
+    function resetPeriodFilters() {
+      state.monthFilter = 'ALL';
+      state.yearFilter = 'ALL';
+      state.customStartDate = '';
+      state.customEndDate = '';
+      state.periodSortOrder = 'DEFAULT';
+
+      const mEl = document.getElementById('monthFilter');
+      const yEl = document.getElementById('yearFilter');
+      const sEl = document.getElementById('customStartDate');
+      const eEl = document.getElementById('customEndDate');
+      const oEl = document.getElementById('periodSortOrder');
+      if (mEl) mEl.value = 'ALL';
+      if (yEl) yEl.value = 'ALL';
+      if (sEl) sEl.value = '';
+      if (eEl) eEl.value = '';
+      if (oEl) oEl.value = 'DEFAULT';
+
+      syncUnitDropdown();
+      renderAll();
+      showToast('Filter & urutan periode direset.', 'info');
     }
 
     function setCategoryFilter(cat) {
@@ -822,29 +896,49 @@
 
     function renderMonitorCards() {
       const rec = getSelectedRecord();
+      if (!rec) return;
       const metrics = computeRecordMetrics(rec);
       const isBefore = state.activeStage === 'BEFORE';
       const activeVals = isBefore ? rec.before : rec.after;
       const portCat = normalizePortCategory(rec.port);
 
+      const setText = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      };
+      const setHtml = (id, html) => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = html;
+      };
+
       // Unit badges & header metadata
-      document.getElementById('unitCodeBadge').textContent = rec.unitCode;
-      document.getElementById('unitCategoryBadge').textContent = getCategoryLabel(rec.category);
-      document.getElementById('unitLocationPortText').textContent = `${rec.location} • Port ${portCat}`;
+      setText('unitCodeBadge', rec.unitCode);
+      setText('unitCategoryBadge', getCategoryLabel(rec.category));
+      setText('unitLocationPortText', `${rec.location} • Port ${portCat}`);
 
-      document.getElementById('targetIso4').value = rec.target.iso4;
-      document.getElementById('targetIso6').value = rec.target.iso6;
-      document.getElementById('targetIso14').value = rec.target.iso14;
+      const t4El = document.getElementById('targetIso4');
+      const t6El = document.getElementById('targetIso6');
+      const t14El = document.getElementById('targetIso14');
+      if (t4El) t4El.value = rec.target.iso4;
+      if (t6El) t6El.value = rec.target.iso6;
+      if (t14El) t14El.value = rec.target.iso14;
 
-      document.getElementById('activeStageHeadline').innerHTML = isBefore
-        ? `Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span class="text-amber-700 font-bold">Before Filter</span>`
-        : `Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span class="text-rose-600 font-bold">After Filter</span>`;
+      setHtml(
+        'activeStageHeadline',
+        isBefore
+          ? `Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span class="text-amber-700 font-bold">Before Filter</span>`
+          : `Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span class="text-rose-600 font-bold">After Filter</span>`
+      );
 
-      document.getElementById('heroIsoCodeString').textContent =
-        `${activeVals.iso4.toFixed(1)} / ${activeVals.iso6.toFixed(1)} / ${activeVals.iso14.toFixed(1)}`;
+      setText(
+        'heroIsoCodeString',
+        `${activeVals.iso4.toFixed(1)} / ${activeVals.iso6.toFixed(1)} / ${activeVals.iso14.toFixed(1)}`
+      );
 
-      document.getElementById('heroCompliancePill').textContent =
-        `Ketercapaian ${isBefore ? 'Before' : 'After'} Filter: ${metrics.avg.toFixed(1)}%`;
+      setText(
+        'heroCompliancePill',
+        `Ketercapaian ${isBefore ? 'Before' : 'After'} Filter: ${metrics.avg.toFixed(1)}%`
+      );
 
       const hasAbove =
         activeVals.iso4 > rec.target.iso4 ||
@@ -852,19 +946,19 @@
         activeVals.iso14 > rec.target.iso14;
 
       const statusPill = document.getElementById('heroStatusSummaryPill');
-      if (hasAbove) {
-        statusPill.className = 'px-2.5 py-1 rounded-md font-semibold bg-rose-50 text-rose-700 border border-rose-200';
-        statusPill.textContent = 'Ada Kanal di Atas Target';
-      } else {
-        statusPill.className = 'px-2.5 py-1 rounded-md font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
-        statusPill.textContent = 'Semua Kanal Memenuhi Target';
+      if (statusPill) {
+        if (hasAbove) {
+          statusPill.className = 'px-2.5 py-1 rounded-md font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+          statusPill.textContent = 'Ada Kanal di Atas Target';
+        } else {
+          statusPill.className = 'px-2.5 py-1 rounded-md font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+          statusPill.textContent = 'Semua Kanal Memenuhi Target';
+        }
       }
 
-      document.getElementById('metaFilterInfo').textContent = rec.filterInfo;
-      document.getElementById('metaFuelPassFilter').textContent =
-        Number(rec.fuelPassFilter || 0).toLocaleString('id-ID');
-      document.getElementById('metaMeasureTime').textContent =
-        `${rec.date} • ${isBefore ? rec.timeBefore : rec.timeAfter}`;
+      setText('metaFilterInfo', rec.filterInfo);
+      setText('metaFuelPassFilter', Number(rec.fuelPassFilter || 0).toLocaleString('id-ID'));
+      setText('metaMeasureTime', `${rec.date} • ${isBefore ? rec.timeBefore : rec.timeAfter}`);
 
       // 3 Sub-cards: ISO ≥ 4 µm, ISO ≥ 6 µm, ISO ≥ 14 µm
       const chDefs = [
@@ -873,33 +967,36 @@
         { title: 'ISO ≥ 14 µm', val: activeVals.iso14, target: rec.target.iso14, pct: metrics.c14 }
       ];
 
-      document.getElementById('channelCardsGrid').innerHTML = chDefs
-        .map((c) => {
-          const diff = Math.round((c.val - c.target) * 10) / 10;
-          const isAbove = diff > 0;
-          const diffLabel = isAbove
-            ? `+${diff.toFixed(1)} di atas target`
-            : `${diff.toFixed(1)} vs target`;
-          return `
-            <div class="rounded-xl border ${
-              isAbove ? 'border-rose-200/90 bg-rose-50/35' : 'border-emerald-200/90 bg-emerald-50/35'
-            } p-3.5 flex flex-col justify-between">
-              <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-bold text-slate-700 tabular-nums">${c.title}</span>
-                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${
-                  isAbove ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
-                }">${isAbove ? 'ABOVE' : 'PASS'}</span>
+      setHtml(
+        'channelCardsGrid',
+        chDefs
+          .map((c) => {
+            const diff = Math.round((c.val - c.target) * 10) / 10;
+            const isAbove = diff > 0;
+            const diffLabel = isAbove
+              ? `+${diff.toFixed(1)} di atas target`
+              : `${diff.toFixed(1)} vs target`;
+            return `
+              <div class="rounded-xl border ${
+                isAbove ? 'border-rose-200/90 bg-rose-50/35' : 'border-emerald-200/90 bg-emerald-50/35'
+              } p-3.5 flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-xs font-bold text-slate-700 tabular-nums">${c.title}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${
+                    isAbove ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
+                  }">${isAbove ? 'ABOVE' : 'PASS'}</span>
+                </div>
+                <div class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">${c.val.toFixed(1)}</div>
+                <div class="mt-2 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] tabular-nums">
+                  <span class="${isAbove ? 'text-rose-700 font-semibold' : 'text-emerald-700 font-semibold'}">${diffLabel}</span>
+                  <span class="text-slate-500">Target ${c.target}</span>
+                </div>
+                <div class="text-right text-xs font-bold text-slate-800 tabular-nums mt-0.5">${c.pct}%</div>
               </div>
-              <div class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">${c.val.toFixed(1)}</div>
-              <div class="mt-2 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] tabular-nums">
-                <span class="${isAbove ? 'text-rose-700 font-semibold' : 'text-emerald-700 font-semibold'}">${diffLabel}</span>
-                <span class="text-slate-500">Target ${c.target}</span>
-              </div>
-              <div class="text-right text-xs font-bold text-slate-800 tabular-nums mt-0.5">${c.pct}%</div>
-            </div>
-          `;
-        })
-        .join('');
+            `;
+          })
+          .join('')
+      );
 
       // Perbandingan Performa Filter — Before vs After
       const deltas = [
@@ -925,51 +1022,104 @@
 
       const anyReduction = deltas.some((d) => d.delta < 0);
       const trendBadge = document.getElementById('filterTrendBadge');
-      trendBadge.className = anyReduction
-        ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'
-        : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
-      trendBadge.textContent = anyReduction ? 'Penurunan Kode Partikel Aktif' : 'Pantau Elemen Filter';
+      if (trendBadge) {
+        trendBadge.className = anyReduction
+          ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'
+          : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        trendBadge.textContent = anyReduction ? 'Penurunan Kode Partikel Aktif' : 'Pantau Elemen Filter';
+      }
 
-      document.getElementById('beforeAfterDeltaGrid').innerHTML = deltas
-        .map((d) => {
-          const reduced = d.delta < 0;
-          const sign = d.delta > 0 ? `+${d.delta.toFixed(1)}` : d.delta.toFixed(1);
-          return `
-            <div class="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex items-center justify-between gap-2 tabular-nums">
-              <div>
-                <div class="text-[11px] font-medium text-slate-500">${d.label}</div>
-                <div class="text-xs font-bold mt-0.5">
-                  <span class="text-amber-700">${d.b.toFixed(1)}</span>
-                  <span class="text-slate-400 mx-1">→</span>
-                  <span class="text-emerald-700">${d.a.toFixed(1)}</span>
+      setHtml(
+        'beforeAfterDeltaGrid',
+        deltas
+          .map((d) => {
+            const reduced = d.delta < 0;
+            const sign = d.delta > 0 ? `+${d.delta.toFixed(1)}` : d.delta.toFixed(1);
+            return `
+              <div class="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex items-center justify-between gap-2 tabular-nums">
+                <div>
+                  <div class="text-[11px] font-medium text-slate-500">${d.label}</div>
+                  <div class="text-xs font-bold mt-0.5">
+                    <span class="text-amber-700">${d.b.toFixed(1)}</span>
+                    <span class="text-slate-400 mx-1">→</span>
+                    <span class="text-emerald-700">${d.a.toFixed(1)}</span>
+                  </div>
                 </div>
+                <span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${
+                  reduced ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
+                }">${sign}</span>
               </div>
-              <span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${
-                reduced ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
-              }">${sign}</span>
-            </div>
-          `;
-        })
-        .join('');
+            `;
+          })
+          .join('')
+      );
 
       // Right Column Cards
       const satDisplay = isBefore ? rec.before.sat : rec.after.sat;
-      document.getElementById('waterSatHeroValue').textContent = `${satDisplay.toFixed(2)}%`;
-      document.getElementById('waterSatBeforeAfterText').textContent =
-        `Before: ${rec.before.sat.toFixed(2)}% → After: ${rec.after.sat.toFixed(2)}%`;
-      document.getElementById('waterSatProgressBar').style.width =
-        `${Math.min(100, Math.max(4, satDisplay))}%`;
+      setText('waterSatHeroValue', `${satDisplay.toFixed(2)}%`);
+      setText(
+        'waterSatBeforeAfterText',
+        `Before: ${rec.before.sat.toFixed(2)}% → After: ${rec.after.sat.toFixed(2)}%`
+      );
+      const satBar = document.getElementById('waterSatProgressBar');
+      if (satBar) {
+        satBar.style.width = `${Math.min(100, Math.max(4, satDisplay))}%`;
+      }
 
-      document.getElementById('startFlowHeroValue').textContent =
-        Number(rec.startFlow || 0).toLocaleString('id-ID');
-      document.getElementById('endFlowHeroValue').textContent =
-        `→ ${Number(rec.flowTest || 0).toLocaleString('id-ID')}`;
+      setText('startFlowHeroValue', Number(rec.startFlow || 0).toLocaleString('id-ID'));
+      setText('endFlowHeroValue', `→ ${Number(rec.flowTest || 0).toLocaleString('id-ID')}`);
 
-      document.getElementById('avgComplianceHero').textContent = `${metrics.avg.toFixed(1)}%`;
-      document.getElementById('avgComplianceCountText').textContent =
-        `Dari ${state.records.length} data tersimpan`;
-      document.getElementById('unitNoteBanner').textContent =
-        `Catatan (${rec.unitCode}): ${rec.note}`;
+      setText('avgComplianceHero', `${metrics.avg.toFixed(1)}%`);
+      setText('avgComplianceCountText', `Dari ${state.records.length} data tersimpan`);
+      setText('unitNoteBanner', `Catatan (${rec.unitCode}): ${rec.note}`);
+
+      renderLocationComplianceCards();
+    }
+
+    function renderLocationComplianceCards() {
+      const calcAvgForRows = (rows) => {
+        if (!rows || rows.length === 0) return { avgText: '--%', countText: '0 data' };
+        const sum = rows.reduce((acc, item) => acc + computeRecordMetrics(item).avg, 0);
+        const avg = Math.round((sum / rows.length) * 10) / 10;
+        return { avgText: `${avg.toFixed(1)}%`, countText: `Dari ${rows.length} data` };
+      };
+
+      const ppaRows = state.records.filter(
+        (r) => String(r.location || '').trim().toLowerCase() === 'spbi ppa'
+      );
+      const baRows = state.records.filter((r) => {
+        const loc = String(r.location || '').trim().toLowerCase();
+        return loc === 'spbi bukit asam' || loc === 'spbi ba';
+      });
+      const fsAreaRows = state.records.filter(
+        (r) => String(r.location || '').trim().toLowerCase() === 'fuel station area'
+      );
+      const allRows = state.records;
+
+      const ppaStat = calcAvgForRows(ppaRows);
+      const baStat = calcAvgForRows(baRows);
+      const fsStat = calcAvgForRows(fsAreaRows);
+      const overallStat = calcAvgForRows(allRows);
+
+      const elPpaVal = document.getElementById('avgComplianceSpbiPpa');
+      const elPpaCnt = document.getElementById('countComplianceSpbiPpa');
+      if (elPpaVal) elPpaVal.textContent = ppaStat.avgText;
+      if (elPpaCnt) elPpaCnt.textContent = ppaStat.countText;
+
+      const elBaVal = document.getElementById('avgComplianceSpbiBa');
+      const elBaCnt = document.getElementById('countComplianceSpbiBa');
+      if (elBaVal) elBaVal.textContent = baStat.avgText;
+      if (elBaCnt) elBaCnt.textContent = baStat.countText;
+
+      const elFsVal = document.getElementById('avgComplianceFuelStation');
+      const elFsCnt = document.getElementById('countComplianceFuelStation');
+      if (elFsVal) elFsVal.textContent = fsStat.avgText;
+      if (elFsCnt) elFsCnt.textContent = fsStat.countText;
+
+      const elAllVal = document.getElementById('avgComplianceOverall');
+      const elAllCnt = document.getElementById('countComplianceOverall');
+      if (elAllVal) elAllVal.textContent = overallStat.avgText;
+      if (elAllCnt) elAllCnt.textContent = overallStat.countText;
     }
 
     function renderCharts() {
@@ -1665,6 +1815,7 @@
       const inputEl = document.getElementById('appsScriptUrlInput');
       if (inputEl) inputEl.value = state.appsScriptUrl;
       updateSheetStatusUI();
+      syncPeriodDropdowns();
       syncUnitDropdown();
       renderAll();
       if (EMBEDDED_APPS_SCRIPT_URL) {
