@@ -1,4 +1,5 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -44,7 +45,7 @@
           <div class="w-10 h-10 shrink-0 rounded-full overflow-hidden flex items-center justify-center shadow-2xs" title="PT Putra Perkasa Abadi (PPA)">
             <img
               id="ppaLogoImg"
-              src="logo ppa.jpg"
+              src="logo-ppa.png"
               alt="Logo PPA"
               class="w-full h-full object-contain"
             />
@@ -91,6 +92,8 @@
       </div>
     </div>
   </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
 
     <!-- Filter Bar matching reference: Kategori Unit (FT / FS / Transportir), Pilih Nomor Unit Aktif (Dropdown), Lokasi / SPBI, Tanggal Monitoring, Tahap Tampilan Utama -->
     <section class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
@@ -341,10 +344,10 @@
           </p>
         </div>
 
-        <!-- Suhu Fluida & Flow Counter Card -->
+        <!-- Flow Counter & Rata-rata Ketercapaian Card -->
         <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex-1 flex flex-col justify-between gap-3.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Suhu Fluida &amp; Flow Counter</span>
+            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Flow Counter &amp; Ketercapaian</span>
             <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
               Flow OK
             </span>
@@ -729,6 +732,7 @@
     const STORAGE_KEY_SCRIPT_URL = 'ppa_hydac_apps_script_url_v1';
     // Masukkan URL Google Apps Script Web App Anda di bawah ini (tidak ditampilkan di interface):
     const EMBEDDED_APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwZIaDPhZf2QhTbcMIrL27hq9YAzHJeXFCx4QqCUpL7JAr-PhXsKDUXO6_ahU99xBjaLA/exec';
+    const AUTO_SYNC_INTERVAL_MS = 30000;
 
     const state = {
       records: loadInitialRecords(),
@@ -799,7 +803,6 @@
         const dateStr = String(r.date || '');
         if (state.yearFilter !== 'ALL' && !dateStr.startsWith(`${state.yearFilter}-`)) return false;
         if (state.monthFilter !== 'ALL') {
-          // Format monthFilter: 'YYYY-MM' atau '01'..'12'
           if (state.monthFilter.includes('-')) {
             if (!dateStr.startsWith(state.monthFilter)) return false;
           } else {
@@ -874,7 +877,6 @@
       state.customEndDate = document.getElementById('customEndDate')?.value || '';
       state.periodSortOrder = document.getElementById('periodSortOrder')?.value || 'DEFAULT';
 
-      // Jika user memilih bulan/tahun/custom periode, set dateFilter ke ALL agar tidak bentrok dengan satu tanggal saja
       if (
         state.monthFilter !== 'ALL' ||
         state.yearFilter !== 'ALL' ||
@@ -932,14 +934,17 @@
       renderAll();
     }
 
-    /**
-     * Mengisi dropdown "Pilih Nomor Unit Aktif" dengan mengelompokkan unit FT (sesuai lampiran PDF)
-     * dan unit FS agar operator mudah memilih unit FT yang diinginkan.
-     */
     function syncUnitDropdown() {
       const select = document.getElementById('unitSelect');
+      if (!select) return;
       const filtered = getFilteredRecords();
       const pool = filtered.length > 0 ? filtered : state.records;
+
+      if (!pool || pool.length === 0) {
+        select.innerHTML = `<option value="">Tidak ada unit</option>`;
+        state.selectedUnitId = '';
+        return;
+      }
 
       const ftUnits = pool.filter((r) => r.category === 'FT');
       const fsUnits = pool.filter((r) => r.category === 'FS');
@@ -998,11 +1003,13 @@
     }
 
     function getSelectedRecord() {
+      if (!state.records || state.records.length === 0) return null;
       return state.records.find((r) => r.id === state.selectedUnitId) || state.records[0];
     }
 
     function updateUnitTargets() {
       const rec = getSelectedRecord();
+      if (!rec) return;
       const t4 = parseFloat(document.getElementById('targetIso4').value);
       const t6 = parseFloat(document.getElementById('targetIso6').value);
       const t14 = parseFloat(document.getElementById('targetIso14').value);
@@ -1018,12 +1025,6 @@
 
     function renderMonitorCards() {
       const rec = getSelectedRecord();
-      if (!rec) return;
-      const metrics = computeRecordMetrics(rec);
-      const isBefore = state.activeStage === 'BEFORE';
-      const activeVals = isBefore ? rec.before : rec.after;
-      const portCat = normalizePortCategory(rec.port);
-
       const setText = (id, text) => {
         const el = document.getElementById(id);
         if (el) el.textContent = text;
@@ -1033,7 +1034,36 @@
         if (el) el.innerHTML = html;
       };
 
-      // Unit badges & header metadata
+      if (!rec) {
+        setText('unitCodeBadge', '--');
+        setText('unitCategoryBadge', '--');
+        setText('unitLocationPortText', 'Menunggu data dari Spreadsheet');
+        setText('heroIsoCodeString', '-- / -- / --');
+        setText('heroCompliancePill', 'Ketercapaian: --%');
+        setText('heroStatusSummaryPill', 'Data Kosong');
+        setText('metaFilterInfo', '--');
+        setText('metaFuelPassFilter', '0');
+        setText('metaMeasureTime', '--');
+        setHtml('channelCardsGrid', '');
+        setHtml('beforeAfterDeltaGrid', '');
+        setText('waterSatHeroValue', '--%');
+        setText('waterSatBeforeAfterText', 'Before: --% → After: --%');
+        const satBar = document.getElementById('waterSatProgressBar');
+        if (satBar) satBar.style.width = '0%';
+        setText('startFlowHeroValue', '0');
+        setText('endFlowHeroValue', '→ 0');
+        setText('avgComplianceHero', '--%');
+        setText('avgComplianceCountText', 'Dari 0 data tersimpan');
+        setText('unitNoteBanner', 'Belum ada data di sheet Monitoring_Fuel.');
+        renderLocationComplianceCards();
+        return;
+      }
+
+      const metrics = computeRecordMetrics(rec);
+      const isBefore = state.activeStage === 'BEFORE';
+      const activeVals = isBefore ? rec.before : rec.after;
+      const portCat = normalizePortCategory(rec.port);
+
       setText('unitCodeBadge', rec.unitCode);
       setText('unitCategoryBadge', getCategoryLabel(rec.category));
       setText('unitLocationPortText', `${rec.location} • Port ${portCat}`);
@@ -1082,7 +1112,6 @@
       setText('metaFuelPassFilter', Number(rec.fuelPassFilter || 0).toLocaleString('id-ID'));
       setText('metaMeasureTime', `${rec.date} • ${isBefore ? rec.timeBefore : rec.timeAfter}`);
 
-      // 3 Sub-cards: ISO ≥ 4 µm, ISO ≥ 6 µm, ISO ≥ 14 µm
       const chDefs = [
         { title: 'ISO ≥ 4 µm', val: activeVals.iso4, target: rec.target.iso4, pct: metrics.c4 },
         { title: 'ISO ≥ 6 µm', val: activeVals.iso6, target: rec.target.iso6, pct: metrics.c6 },
@@ -1120,7 +1149,6 @@
           .join('')
       );
 
-      // Perbandingan Performa Filter — Before vs After
       const deltas = [
         {
           label: 'Kode ISO 4 (µm)',
@@ -1176,7 +1204,6 @@
           .join('')
       );
 
-      // Right Column Cards
       const satDisplay = isBefore ? rec.before.sat : rec.after.sat;
       setText('waterSatHeroValue', `${satDisplay.toFixed(2)}%`);
       setText(
@@ -1260,6 +1287,7 @@
       const targetLinePlugin = {
         id: 'isoTargetDashedLine',
         afterDatasetsDraw(chart) {
+          if (!selectedRec) return;
           const { ctx, chartArea, scales } = chart;
           if (!chartArea || !scales.y) return;
           const targetVal = selectedRec.target.iso4;
@@ -1536,7 +1564,6 @@
       }, 3200);
     }
 
-    // Mengisi dropdown Nomor Unit pada form input baru dari katalog default, data aktif & Google Sheets
     function populateFormUnitDropdown(preferredUnitCode) {
       const select = document.getElementById('formUnitCode');
       if (!select) return;
@@ -1625,7 +1652,6 @@
       }
     }
 
-    // Google Sheets & Modal helpers
     function recordToSheetRow(rec) {
       const m = computeRecordMetrics(rec);
       const filterParts = String(rec.filterInfo || '').split('•').map((s) => s.trim());
@@ -1665,15 +1691,36 @@
     }
 
     function sheetRowToRecord(row, idx) {
-      const rawDate = row.tanggal instanceof Date
-        ? row.tanggal.toISOString().slice(0, 10)
-        : String(row.tanggal || '2026-12-15').slice(0, 10);
+      let rawDate = '2026-12-15';
+      if (row.tanggal instanceof Date && !Number.isNaN(row.tanggal.getTime())) {
+        rawDate = row.tanggal.toISOString().slice(0, 10);
+      } else if (typeof row.tanggal === 'number' && row.tanggal > 20000) {
+        const utcMs = (row.tanggal - 25569) * 86400 * 1000;
+        rawDate = new Date(utcMs).toISOString().slice(0, 10);
+      } else if (row.tanggal) {
+        const str = String(row.tanggal).trim();
+        const isoMatch = str.match(/^(\d{4}-\d{2}-\d{2})/);
+        if (isoMatch) {
+          rawDate = isoMatch[1];
+        } else {
+          const parsedDate = new Date(str);
+          if (!Number.isNaN(parsedDate.getTime())) {
+            rawDate = parsedDate.toISOString().slice(0, 10);
+          } else {
+            rawDate = str.slice(0, 10);
+          }
+        }
+      }
       const unitCode = String(row.no_unit || `FT-${idx + 1}`).trim().toUpperCase();
       const cat = normalizeUnitCategory(row.kategori, unitCode);
       const merk = String(row.filter_merk || 'SWI').trim();
       const size = String(row.filter_size_um || '10').trim();
+      const parseNum = (val, fallback) => {
+        const n = Number(val);
+        return Number.isFinite(n) ? n : fallback;
+      };
       return {
-        id: String(row.id || `sheet-${idx}-${Date.now()}`),
+        id: String(row.id || `sheet-${idx}-${unitCode}-${rawDate}`),
         unitCode,
         category: cat,
         location: String(row.lokasi_spbi || 'SPBI PPA').trim(),
@@ -1683,78 +1730,112 @@
         date: rawDate,
         timeBefore: String(row.waktu || '08:00').trim(),
         timeAfter: String(row.waktu || '08:05').trim(),
-        startFlow: Number(row.start_flow || 0),
-        flowTest: Number(row.fuel_pass_test || 0),
-        fuelPassFilter: Number(row.fuel_pass_filter || 0),
+        startFlow: parseNum(row.start_flow, 0),
+        flowTest: parseNum(row.fuel_pass_test, 0),
+        fuelPassFilter: parseNum(row.fuel_pass_filter, 0),
         before: {
-          iso4: Number(row.before_iso_4 || 20),
-          iso6: Number(row.before_iso_6 || 18),
-          iso14: Number(row.before_iso_14 || 16),
-          sat: Number(row.water_sat_before || 25)
+          iso4: parseNum(row.before_iso_4, 20),
+          iso6: parseNum(row.before_iso_6, 18),
+          iso14: parseNum(row.before_iso_14, 16),
+          sat: parseNum(row.water_sat_before, 25)
         },
         after: {
-          iso4: Number(row.after_iso_4 || 18),
-          iso6: Number(row.after_iso_6 || 16),
-          iso14: Number(row.after_iso_14 || 13),
-          sat: Number(row.water_sat_after || 25)
+          iso4: parseNum(row.after_iso_4, 18),
+          iso6: parseNum(row.after_iso_6, 16),
+          iso14: parseNum(row.after_iso_14, 13),
+          sat: parseNum(row.water_sat_after, 25)
         },
         target: {
-          iso4: Number(row.target_iso_4 || 18),
-          iso6: Number(row.target_iso_6 || 16),
-          iso14: Number(row.target_iso_14 || 13)
+          iso4: parseNum(row.target_iso_4, 18),
+          iso6: parseNum(row.target_iso_6, 16),
+          iso14: parseNum(row.target_iso_14, 13)
         },
         note: String(row.note || 'Data dari Google Sheets')
       };
     }
 
-    function saveAppsScriptUrl() {
-      const inputEl = document.getElementById('appsScriptUrlInput');
-      state.appsScriptUrl = (EMBEDDED_APPS_SCRIPT_URL || (inputEl ? inputEl.value : '') || '').trim();
-      if (state.appsScriptUrl) {
-        localStorage.setItem(STORAGE_KEY_SCRIPT_URL, state.appsScriptUrl);
-      }
-      updateSheetStatusUI();
-    }
-
-    function updateSheetStatusUI() {
-      const badge = document.getElementById('sheetConnectionBadge');
-      if (!badge) return;
-      if (state.appsScriptUrl) {
-        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
-        badge.textContent = 'URL Apps Script Terpasang';
+    function syncDateFilterOptions() {
+      const dateSelect = document.getElementById('dateFilter');
+      if (!dateSelect) return;
+      const dates = new Set(['2026-12-15', '2026-12-16']);
+      state.records.forEach((r) => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(String(r.date || ''))) {
+          dates.add(r.date);
+        }
+      });
+      const sortedDates = Array.from(dates).sort();
+      const prevVal = state.dateFilter;
+      dateSelect.innerHTML =
+        `<option value="ALL">Semua Tanggal</option>` +
+        sortedDates.map((d) => `<option value="${d}">${d}</option>`).join('');
+      if (prevVal === 'ALL' || sortedDates.includes(prevVal)) {
+        dateSelect.value = prevVal;
       } else {
-        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700';
-        badge.textContent = 'Mode Fallback Lokal';
+        dateSelect.value = 'ALL';
+        state.dateFilter = 'ALL';
       }
     }
 
-    async function pullFromGoogleSheet() {
-      const inputEl = document.getElementById('appsScriptUrlInput');
-      const url = (EMBEDDED_APPS_SCRIPT_URL || (inputEl ? inputEl.value : '') || state.appsScriptUrl || '').trim();
+    async function pullFromGoogleSheet(options = {}) {
+      const silent = Boolean(options.silent);
+      const url = (EMBEDDED_APPS_SCRIPT_URL || state.appsScriptUrl || '').trim();
       if (!url) {
-        showToast('URL Google Apps Script Web App belum diatur di kode.', 'warn');
+        if (!silent) showToast('URL Google Apps Script Web App belum diatur di kode.', 'warn');
         return;
       }
       state.appsScriptUrl = url;
       localStorage.setItem(STORAGE_KEY_SCRIPT_URL, url);
-      updateSheetStatusUI();
+
       try {
-        showToast('Menarik data dari Google Sheets...', 'info');
-        const res = await fetch(url, { method: 'GET' });
+        if (!silent) showToast('Menarik data dari Google Sheets...', 'info');
+        const sep = url.includes('?') ? '&' : '?';
+        const res = await fetch(`${url}${sep}_ts=${Date.now()}`, {
+          method: 'GET',
+          cache: 'no-store'
+        });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const json = await res.json();
-        if (!json.ok || !Array.isArray(json.rows)) throw new Error(json.error || 'Respons tidak valid');
-        if (json.rows.length > 0) {
-          state.records = json.rows.map((r, i) => sheetRowToRecord(r, i));
+        const rawRows = Array.isArray(json) ? json : (Array.isArray(json?.rows) ? json.rows : null);
+        if (json && json.ok === false) throw new Error(json.error || 'Respons tidak valid');
+        if (!rawRows) throw new Error('Format data Sheet tidak dikenali');
+
+        const prevFingerprint = JSON.stringify(
+          state.records.map((r) => [r.id, r.unitCode, r.date, r.after.iso4, r.after.iso6, r.after.iso14, r.after.sat])
+        );
+
+        if (rawRows.length > 0) {
+          const mapped = rawRows.map((r, i) => sheetRowToRecord(r, i));
+          const nextFingerprint = JSON.stringify(
+            mapped.map((r) => [r.id, r.unitCode, r.date, r.after.iso4, r.after.iso6, r.after.iso14, r.after.sat])
+          );
+
+          state.records = mapped;
           persistLocalRecords();
+          syncDateFilterOptions();
+          syncPeriodDropdowns();
           syncUnitDropdown();
           renderAll();
-          showToast(`Berhasil menarik ${state.records.length} baris dari Google Sheets.`, 'success');
+
+          if (!silent || prevFingerprint !== nextFingerprint) {
+            showToast(`Data tersinkronisasi (${state.records.length} baris dari Monitoring_Fuel).`, 'success');
+          }
         } else {
-          showToast('Sheet Monitoring_Fuel kosong.', 'info');
+          // Jika terhubung ke Google Sheets dan sheet kosong, jangan tarik data dummy
+          state.records = [];
+          persistLocalRecords();
+          syncDateFilterOptions();
+          syncPeriodDropdowns();
+          syncUnitDropdown();
+          renderAll();
+
+          if (!silent || prevFingerprint !== '[]') {
+            showToast('Sheet Monitoring_Fuel kosong (tidak memakai data dummy).', 'info');
+          }
         }
       } catch (err) {
-        showToast(`Gagal tarik dari Sheet (${err.message}). Memakai data lokal.`, 'warn');
+        if (!silent) {
+          showToast(`Gagal tarik dari Sheet (${err.message}). Memakai data lokal.`, 'warn');
+        }
       }
     }
 
@@ -1773,36 +1854,6 @@
       }
     }
 
-    async function pushFilteredToGoogleSheet() {
-      if (!state.appsScriptUrl) {
-        showToast('URL Apps Script belum diisi. Data tetap tersimpan lokal.', 'warn');
-        return;
-      }
-      const rows = getFilteredRecords();
-      if (rows.length === 0) return;
-      await pushRecordsToGoogleSheet(rows);
-      showToast(`Mengirim ${rows.length} baris data ke Google Sheets.`, 'success');
-    }
-
-    function copyAppsScriptCode() {
-      const codeEl = document.getElementById('appsScriptCodeBlock');
-      if (!codeEl) return;
-      const ta = document.createElement('textarea');
-      ta.value = codeEl.textContent;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'absolute';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Kode Google Apps Script berhasil disalin!', 'success');
-      } catch (err) {
-        showToast('Gagal menyalin otomatis, silakan salin manual.', 'warn');
-      }
-      document.body.removeChild(ta);
-    }
-
     function updateAutoFuelPassFilter() {
       const startVal = Number(document.getElementById('formStartFlow')?.value || 0);
       const flowTestVal = Number(document.getElementById('formFlowTest')?.value || 0);
@@ -1813,7 +1864,7 @@
     }
 
     function openLogModal() {
-      const rec = getSelectedRecord();
+      const rec = getSelectedRecord() || DEFAULT_UNIT_CATALOG[2];
       populateFormUnitDropdown(rec.unitCode);
       document.getElementById('formCategory').value = normalizeUnitCategory(rec.category, rec.unitCode);
       document.getElementById('formLocation').value = rec.location;
@@ -1882,6 +1933,8 @@
       state.selectedUnitId = newId;
       persistLocalRecords();
       closeLogModal();
+      syncDateFilterOptions();
+      syncPeriodDropdowns();
       syncUnitDropdown();
       renderAll();
 
@@ -1934,14 +1987,22 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const inputEl = document.getElementById('appsScriptUrlInput');
-      if (inputEl) inputEl.value = state.appsScriptUrl;
-      updateSheetStatusUI();
+      syncDateFilterOptions();
       syncPeriodDropdowns();
       syncUnitDropdown();
       renderAll();
-      if (EMBEDDED_APPS_SCRIPT_URL) {
-        pullFromGoogleSheet();
+      if (state.appsScriptUrl) {
+        pullFromGoogleSheet({ silent: false });
+        setInterval(() => {
+          if (!document.hidden) {
+            pullFromGoogleSheet({ silent: true });
+          }
+        }, AUTO_SYNC_INTERVAL_MS);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) {
+            pullFromGoogleSheet({ silent: true });
+          }
+        });
       }
     });
   </script>
