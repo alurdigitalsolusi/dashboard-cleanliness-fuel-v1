@@ -1,9 +1,8 @@
-<!DOCTYPE html>
-<html lang="id">
-  <head>
+<!-- ... existing code ... -->
+<head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fuel Cleanliness Monitoring - PPA</title>
+  <title>Fuel Cleanliness Monitoring — PPA</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -237,42 +236,185 @@
       </div>
     </section>
 
+    <!-- Main Monitor Grid: Left (ISO Hero + 3 Channels + Before/After Delta) & Right (Water Sat + Flow Counter + Avg Compliance) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <!-- Left Column (7 cols) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col justify-between gap-4">
+        <div class="space-y-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="unitCodeBadge" class="px-2.5 py-1 rounded-md text-xs font-extrabold bg-slate-900 text-white tabular-nums">FT2510</span>
+              <span id="unitCategoryBadge" class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">Fuel Truck</span>
+              <span id="unitLocationPortText" class="text-xs font-medium text-slate-600">SPBI PPA • Port GUN</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1.5 text-xs tabular-nums">
+              <span class="text-slate-500 font-medium mr-0.5">Target ISO:</span>
+              <span class="text-slate-500">4µm</span>
+              <input id="targetIso4" type="number" min="1" max="30" value="18" onchange="updateUnitTargets()" class="w-12 rounded-md border border-slate-300 px-1.5 py-0.5 text-center font-bold text-slate-900" />
+              <span class="text-slate-400">/</span>
+              <span class="text-slate-500">6µm</span>
+              <input id="targetIso6" type="number" min="1" max="30" value="16" onchange="updateUnitTargets()" class="w-12 rounded-md border border-slate-300 px-1.5 py-0.5 text-center font-bold text-slate-900" />
+              <span class="text-slate-400">/</span>
+              <span class="text-slate-500">14µm</span>
+              <input id="targetIso14" type="number" min="1" max="30" value="13" onchange="updateUnitTargets()" class="w-12 rounded-md border border-slate-300 px-1.5 py-0.5 text-center font-bold text-slate-900" />
+            </div>
+          </div>
+
+          <div id="activeStageHeadline" class="text-xs font-medium text-slate-600">
+            Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span class="text-rose-600 font-bold">After Filter</span>
+          </div>
+
+          <div class="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <div id="heroIsoCodeString" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+                18.3 / 14.6 / 16.6
+              </div>
+              <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
+                <span id="heroCompliancePill" class="px-2.5 py-1 rounded-md font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
+                  Ketercapaian After Filter: 90.0%
+                </span>
+                <span id="heroStatusSummaryPill" class="px-2.5 py-1 rounded-md font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                  Ada Kanal di Atas Target
+                </span>
+              </div>
+            </div>
+
+            <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-3.5 py-2.5 text-xs tabular-nums min-w-[210px]">
+              <div class="flex items-center justify-between gap-4 py-0.5">
+                <span class="text-slate-500">Filter:</span>
+                <span id="metaFilterInfo" class="font-bold text-slate-800">SWI • 10 µm</span>
+              </div>
+              <div class="flex items-center justify-between gap-4 py-0.5">
+                <span class="text-slate-500">Fuel Pass Filter:</span>
+                <span id="metaFuelPassFilter" class="font-bold text-slate-800">1.056.470</span>
+              </div>
+              <div class="flex items-center justify-between gap-4 py-0.5">
+                <span class="text-slate-500">Waktu Ukur:</span>
+                <span id="metaMeasureTime" class="font-bold text-slate-800">2026-12-15 • 20:55</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Sub-cards: ISO ≥ 4 µm, ISO ≥ 6 µm, ISO ≥ 14 µm -->
+          <div id="channelCardsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1"></div>
+        </div>
+
+        <!-- Perbandingan Performa Filter — Before vs After -->
+        <div class="rounded-xl bg-slate-50/90 border border-slate-200/80 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">
+              Perbandingan Performa Filter — Before Filter vs. After Filter
+            </span>
+            <span id="filterTrendBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+              Penurunan Kode Partikel Aktif
+            </span>
+          </div>
+          <div id="beforeAfterDeltaGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Right Column (5 cols) -->
+      <div class="lg:col-span-5 flex flex-col gap-4 justify-between">
+        <!-- Water Saturation Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Water Saturation (%)</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+              Sensor FCU
+            </span>
+          </div>
+
+          <div class="mt-2 flex flex-wrap items-baseline justify-between gap-2">
+            <div id="waterSatHeroValue" class="text-3xl font-extrabold text-slate-900 tabular-nums">41.48%</div>
+            <div id="waterSatBeforeAfterText" class="text-xs font-medium text-slate-500 tabular-nums">
+              Before: 27.72% → After: 41.48%
+            </div>
+          </div>
+
+          <div class="mt-3 w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+            <div id="waterSatProgressBar" class="h-full rounded-full bg-blue-600 transition-all duration-300" style="width: 41.48%"></div>
+          </div>
+
+          <p class="mt-2.5 text-[11px] text-slate-500">
+            100% = titik saturasi (air bebas mulai terpisah). Pantau perubahan Before vs. After filter.
+          </p>
+        </div>
+
+        <!-- Suhu Fluida & Flow Counter Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex-1 flex flex-col justify-between gap-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Suhu Fluida &amp; Flow Counter</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Flow OK
+            </span>
+          </div>
+
+          <div class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Flow Counter</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Flow OK
+              </span>
+            </div>
+            <div class="text-[11px] text-slate-500">Start → Flow Test</div>
+            <div id="startFlowHeroValue" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">5.486.420</div>
+            <div id="endFlowHeroValue" class="text-xs font-semibold text-slate-500 tabular-nums">→ 6.542.890</div>
+          </div>
+
+          <div class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3.5">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <span class="text-[11px] font-bold tracking-wide text-slate-500 uppercase">Rata-rata Ketercapaian (Filter)</span>
+              <span class="text-[11px] font-medium text-slate-400">Target vs Aktual</span>
+            </div>
+            <div class="flex items-baseline gap-2.5">
+              <span id="avgComplianceHero" class="text-2xl font-extrabold text-slate-900 tabular-nums">90.0%</span>
+              <span id="avgComplianceCountText" class="text-xs text-slate-500 tabular-nums">Dari 16 data tersimpan</span>
+            </div>
+            <div id="unitNoteBanner" class="mt-2.5 rounded-lg bg-amber-50/90 border border-amber-200/80 px-3 py-1.5 text-xs font-medium text-amber-900">
+              Catatan (FT2510): Flow test terukur
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Cards Rata-rata Cleanliness Ketercapaian per Lokasi & Keseluruhan -->
     <section aria-label="Rata-rata Cleanliness Ketercapaian" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata SPBI PPA</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Ketercapaian</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-700 border border-blue-200">Ketercapaian</span>
         </div>
-        <div id="avgComplianceSpbiPpa" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
-        <div id="countComplianceSpbiPpa" class="mt-0.5 text-[11px] text-slate-500 tabular-nums">0 data</div>
+        <div id="avgComplianceSpbiPpa" class="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
+        <div id="countComplianceSpbiPpa" class="text-[11px] text-slate-500 tabular-nums">0 data</div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata SPBI BA</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Ketercapaian</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Ketercapaian</span>
         </div>
-        <div id="avgComplianceSpbiBa" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
-        <div id="countComplianceSpbiBa" class="mt-0.5 text-[11px] text-slate-500 tabular-nums">0 data</div>
+        <div id="avgComplianceSpbiBa" class="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
+        <div id="countComplianceSpbiBa" class="text-[11px] text-slate-500 tabular-nums">0 data</div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata Fuel Station Area</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">Ketercapaian</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-purple-50 text-purple-700 border border-purple-200">Ketercapaian</span>
         </div>
-        <div id="avgComplianceFuelStation" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
-        <div id="countComplianceFuelStation" class="mt-0.5 text-[11px] text-slate-500 tabular-nums">0 data</div>
+        <div id="avgComplianceFuelStation" class="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
+        <div id="countComplianceFuelStation" class="text-[11px] text-slate-500 tabular-nums">0 data</div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-2xs flex flex-col justify-between gap-2">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata Keseluruhan</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">All Scope</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">All Scope</span>
         </div>
-        <div id="avgComplianceOverall" class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
-        <div id="countComplianceOverall" class="mt-0.5 text-[11px] text-slate-500 tabular-nums">0 data</div>
+        <div id="avgComplianceOverall" class="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">--%</div>
+        <div id="countComplianceOverall" class="text-[11px] text-slate-500 tabular-nums">0 data</div>
       </div>
     </section>
 
