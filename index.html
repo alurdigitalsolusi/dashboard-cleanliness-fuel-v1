@@ -3,138 +3,89 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard Fuel Cleanliness ISO 4406 — HYDAC FCU1315 | PPA</title>
+  <title>Fuel Cleanliness Monitoring</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          },
-          colors: {
-            ppaRed: '#E11D2A',
-            ppaDark: '#0F172A',
-          },
-        },
-      },
-    };
-  </script>
   <style>
     body {
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: #F4F6F9;
-      color: #0F172A;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f6f9;
+      color: #0f172a;
     }
     .tabular-nums {
       font-variant-numeric: tabular-nums;
     }
-    /* Custom scrollbar for dense monitoring tables */
     .table-scroll::-webkit-scrollbar {
       height: 8px;
       width: 8px;
     }
-    .table-scroll::-webkit-scrollbar-track {
-      background: #F1F5F9;
-      border-radius: 9999px;
-    }
     .table-scroll::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
+      background: #cbd5e1;
       border-radius: 9999px;
     }
-    .table-scroll::-webkit-scrollbar-thumb:hover {
-      background: #94A3B8;
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col text-slate-900">
-  <!-- Toast Notification Banner (Non-blocking UI feedback) -->
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+<body class="min-h-screen flex flex-col bg-[#f4f6f9] text-slate-900">
 
-  <!-- Top Navigation & Status Header -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <!-- Top Header matching reference -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/90">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-        <!-- Brand Identity + Circular Red & White PPA Emblem -->
-        <div class="flex items-center gap-3.5">
-          <!-- Exact SVG PPA Emblem matching uploaded red circle + white figure & curved arcs -->
-          <div class="w-12 h-12 rounded-full flex items-center justify-center shrink-0 shadow-sm ring-1 ring-red-200 bg-white overflow-hidden" title="PT Putra Perkasa Abadi (PPA)">
-            <svg viewBox="0 0 120 120" class="w-11 h-11" aria-label="Logo PPA" role="img">
-              <circle cx="60" cy="60" r="56" fill="#FF0000" />
-              <!-- Outer left white arc -->
-              <path d="M 33 22 A 45 45 0 0 0 16 74" fill="none" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" />
-              <!-- Outer right white arc -->
-              <path d="M 103 45 A 45 45 0 0 1 71 104" fill="none" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" />
-              <!-- Lower-left sweeping white arc -->
-              <path d="M 24 88 A 45 45 0 0 0 65 104" fill="none" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="round" />
-              <!-- Upper-right sweeping arch ribbon -->
-              <path d="M 37 16 C 69 13, 95 34, 96 68 L 87 70 C 87 40, 65 22, 39 24 Z" fill="#FFFFFF" />
-              <!-- Head -->
-              <ellipse cx="62" cy="40" rx="5.2" ry="7.2" transform="rotate(-12 62 40)" fill="#FFFFFF" />
-              <!-- Figure body, raised left arm, extended right arm, and striding legs -->
-              <path d="M 35 15 L 43 18 C 46 31, 51 44, 57 50 L 89 51 L 90 59 L 63 60 L 80 91 L 71 95 L 55 68 L 35 98 L 27 93 L 47 58 C 41 47, 37 32, 35 15 Z" fill="#FFFFFF" />
-            </svg>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Left: PPA Emblem + Title + Hardware Badge -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 shrink-0 rounded-full overflow-hidden flex items-center justify-center shadow-2xs" title="PT Putra Perkasa Abadi (PPA)">
+            <img
+              id="ppaLogoImg"
+              src="logo-ppa.png"
+              alt="Logo PPA"
+              class="w-full h-full object-contain"
+            />
           </div>
 
           <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900">
                 Fuel Cleanliness Monitoring — ISO 4406
               </h1>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
-                <span class="w-1.5 h-1.5 rounded-full bg-red-600"></span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span>
                 HYDAC FCU1315-4-U-AS-1
               </span>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">
+            <p class="text-[11px] sm:text-xs text-slate-500 truncate">
               Integrasi Data Alat (FluMoS / Gateway) • Per Unit FT &amp; FS • Bebas Input Manual Excel
             </p>
           </div>
         </div>
 
-        <!-- Hardware / Polling Status & Primary Action Controls -->
-        <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-          <div id="deviceStatusBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
-            <span id="pollingDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+        <!-- Right: Device Ready Pill + Catat Bacaan Before/After + Unduh CSV -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50/90 border border-emerald-200 text-emerald-800 text-xs font-semibold tabular-nums">
             <span id="deviceStatusText">FCU1315 Siap • S/N 0002S01831K0016188</span>
           </div>
 
           <button
-            id="btnTogglePolling"
-            type="button"
-            onclick="toggleLivePolling()"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white transition shadow-sm cursor-pointer"
-          >
-            <svg id="pollingIcon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
-            </svg>
-            <span id="pollingBtnLabel">Simulasi Polling FCU</span>
-          </button>
-
-          <button
             type="button"
             onclick="openLogModal()"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-red-600 hover:bg-red-700 active:scale-[0.99] text-white transition shadow-sm cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-700 text-white transition cursor-pointer shadow-2xs"
           >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-            </svg>
-            <span>Catat Bacaan Before/After</span>
+            <span>+ Catat Bacaan Before/After</span>
           </button>
 
           <button
             type="button"
             onclick="exportFilteredCSV()"
-            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 transition cursor-pointer"
-            title="Unduh data terfilter ke format CSV"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 transition cursor-pointer shadow-2xs"
           >
-            <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
-            </svg>
             <span>Unduh CSV</span>
           </button>
         </div>
@@ -142,40 +93,46 @@
     </div>
   </header>
 
-  <!-- Main Workspace -->
-  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
-
-    <!-- Filter Bar & Unit Context Controls -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+    <!-- Filter Bar matching reference: Kategori Unit (FT / FS / Transportir), Pilih Nomor Unit Aktif (Dropdown), Lokasi / SPBI, Tanggal Monitoring, Tahap Tampilan Utama -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3.5 items-end">
-        <!-- Category Filter: Semua / FT / FS -->
+        <!-- Kategori Unit -->
         <div class="lg:col-span-3">
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Kategori Unit (FT / FS)</label>
-          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
-            <button type="button" data-category="ALL" onclick="setCategoryFilter('ALL')" class="cat-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-900 shadow-xs">
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Kategori Unit</label>
+          <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+            <button type="button" data-category="ALL" onclick="setCategoryFilter('ALL')" class="cat-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer bg-slate-900 text-white shadow-2xs">
               Semua
             </button>
-            <button type="button" data-category="FT" onclick="setCategoryFilter('FT')" class="cat-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
-              Unit FT
+            <button type="button" data-category="FT" onclick="setCategoryFilter('FT')" class="cat-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-700 hover:text-slate-900">
+              Fuel Truck
             </button>
-            <button type="button" data-category="FS" onclick="setCategoryFilter('FS')" class="cat-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
-              Unit FS
+            <button type="button" data-category="FS" onclick="setCategoryFilter('FS')" class="cat-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-700 hover:text-slate-900">
+              Fuel Storage
+            </button>
+            <button type="button" data-category="TR" onclick="setCategoryFilter('TR')" class="cat-btn py-1.5 px-1.5 rounded-lg text-[11px] font-semibold transition cursor-pointer text-slate-700 hover:text-slate-900">
+              Transportir
             </button>
           </div>
         </div>
 
-        <!-- Specific Unit Selector -->
+        <!-- Dropdown Pilihan Unit Aktif -->
         <div class="lg:col-span-3">
-          <label for="unitSelect" class="block text-xs font-semibold text-slate-600 mb-1.5">Pilih Nomor Unit Aktif</label>
-          <select id="unitSelect" onchange="handleUnitChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500">
-            <!-- Populated via JS -->
-          </select>
+          <label for="unitSelect" class="block text-[11px] font-semibold text-slate-500 mb-1.5">Pilih Nomor Unit Aktif</label>
+          <select
+            id="unitSelect"
+            onchange="handleUnitChange()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-blue-600"
+          ></select>
         </div>
 
-        <!-- Location / SPBI Filter -->
+        <!-- Lokasi / SPBI -->
         <div class="lg:col-span-2">
-          <label for="locationFilter" class="block text-xs font-semibold text-slate-600 mb-1.5">Lokasi / SPBI</label>
-          <select id="locationFilter" onchange="handleFilterChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500">
+          <label for="locationFilter" class="block text-[11px] font-semibold text-slate-500 mb-1.5">Lokasi / SPBI</label>
+          <select
+            id="locationFilter"
+            onchange="handleFilterChange()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-600"
+          >
             <option value="ALL">Semua Lokasi</option>
             <option value="SPBI PPA">SPBI PPA</option>
             <option value="SPBI Bukit Asam">SPBI Bukit Asam</option>
@@ -183,24 +140,28 @@
           </select>
         </div>
 
-        <!-- Date Filter -->
+        <!-- Tanggal Monitoring -->
         <div class="lg:col-span-2">
-          <label for="dateFilter" class="block text-xs font-semibold text-slate-600 mb-1.5">Tanggal Monitoring</label>
-          <select id="dateFilter" onchange="handleFilterChange()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500">
+          <label for="dateFilter" class="block text-[11px] font-semibold text-slate-500 mb-1.5">Tanggal Monitoring</label>
+          <select
+            id="dateFilter"
+            onchange="handleFilterChange()"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-blue-600"
+          >
             <option value="ALL">Semua Tanggal</option>
-            <option value="2026-12-15">15 Des 2026</option>
-            <option value="2026-12-16">16 Des 2026</option>
+            <option value="2026-12-15" selected>2026-12-15 (15-Dec-26)</option>
+            <option value="2026-12-16">2026-12-16 (16-Dec-26)</option>
           </select>
         </div>
 
-        <!-- Stage Toggle for Live Telemetry Cards (After vs Before) -->
+        <!-- Tahap Tampilan Utama -->
         <div class="lg:col-span-2">
-          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Tahap Tampilan Utama</label>
-          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200">
-            <button type="button" id="stageBtnAfter" onclick="setActiveStage('AFTER')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-xs">
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Tahap Tampilan Utama</label>
+          <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+            <button type="button" id="stageBtnAfter" onclick="setActiveStage('AFTER')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-2xs">
               After Filter
             </button>
-            <button type="button" id="stageBtnBefore" onclick="setActiveStage('BEFORE')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900">
+            <button type="button" id="stageBtnBefore" onclick="setActiveStage('BEFORE')" class="py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-700 hover:text-slate-900">
               Before Filter
             </button>
           </div>
@@ -208,300 +169,301 @@
       </div>
     </section>
 
-    <!-- Primary ISO 4406 & Telemetry Bento Grid -->
-    <section class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-      <!-- Left 8 Cols: Main ISO 4406 Card + Before/After Comparison + Target Adjustment -->
-      <div class="xl:col-span-8 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between space-y-5">
+    <!-- Main Bento Grid matching reference screenshot -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <!-- Left Column (7 cols): Kode Kebersihan ISO 4406 + 3 Channel Cards + Perbandingan Performa Filter -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex flex-col justify-between space-y-4">
         <div>
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-4 border-b border-slate-100">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <span id="selectedUnitBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-900 text-white">FT2510</span>
-                <span id="selectedUnitCategoryBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">Fuel Truck (FT)</span>
-                <span id="selectedUnitLocation" class="text-xs font-medium text-slate-500">SPBI PPA • GUN</span>
-              </div>
-              <h2 class="text-sm font-semibold text-slate-700 mt-1.5">
-                Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span id="activeStageLabel" class="text-red-600 font-bold">After Filter</span>
-              </h2>
+          <!-- Unit Tag & Target ISO Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 flex-wrap text-xs">
+              <span id="unitCodeBadge" class="px-2.5 py-0.5 rounded-md font-extrabold bg-slate-900 text-white tabular-nums">FT2510</span>
+              <span id="unitCategoryBadge" class="px-2.5 py-0.5 rounded-md font-semibold bg-blue-50 text-blue-700 border border-blue-200">Fuel Truck (FT)</span>
+              <span id="unitLocationPortText" class="font-medium text-slate-500">SPBI PPA • Port GUN</span>
             </div>
 
-            <!-- Adjustable Target ISO 4406 for Selected Unit -->
-            <div class="flex flex-wrap items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
-              <span class="text-xs font-semibold text-slate-600">Target ISO:</span>
-              <label class="text-xs text-slate-500 flex items-center gap-1">
-                4µm
-                <input id="targetIso4" type="number" step="0.5" min="1" max="28" onchange="updateUnitTargets()" class="w-14 rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-bold text-slate-800 tabular-nums" />
-              </label>
-              <span class="text-slate-300">/</span>
-              <label class="text-xs text-slate-500 flex items-center gap-1">
-                6µm
-                <input id="targetIso6" type="number" step="0.5" min="1" max="28" onchange="updateUnitTargets()" class="w-14 rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-bold text-slate-800 tabular-nums" />
-              </label>
-              <span class="text-slate-300">/</span>
-              <label class="text-xs text-slate-500 flex items-center gap-1">
-                14µm
-                <input id="targetIso14" type="number" step="0.5" min="1" max="28" onchange="updateUnitTargets()" class="w-14 rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-bold text-slate-800 tabular-nums" />
-              </label>
+            <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-600 tabular-nums">
+              <span>Target ISO:</span>
+              <span>4µm</span>
+              <input id="targetIso4" type="number" step="0.5" min="1" max="30" onchange="updateUnitTargets()" class="w-11 rounded-md border border-slate-300 px-1.5 py-0.5 text-center font-bold text-slate-900" />
+              <span>/</span>
+              <span>6µm</span>
+              <input id="targetIso6" type="number" step="0.5" min="1" max="30" onchange="updateUnitTargets()" class="w-11 rounded-md border border-slate-300 px-1.5 py-0.5 text-center font-bold text-slate-900" />
+              <span>/</span>
+              <span>14µm</span>
+              <input id="targetIso14" type="number" step="0.5" min="1" max="30" onchange="updateUnitTargets()" class="w-11 rounded-md border border-slate-300 px-1.5 py-0.5 text-center font-bold text-slate-900" />
             </div>
           </div>
 
-          <!-- Big Hero ISO Trio -->
-          <div class="mt-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div id="activeStageHeadline" class="mt-2 text-xs font-semibold text-slate-600">
+            Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span class="text-rose-600 font-bold">After Filter</span>
+          </div>
+
+          <!-- Big ISO Code + Filter & Fuel Pass Metadata -->
+          <div class="mt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <div id="heroIsoCodeString" class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 tabular-nums">
+              <div id="heroIsoCodeString" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 tabular-nums">
                 18.3 / 14.6 / 16.6
               </div>
-              <div id="heroComplianceSummary" class="mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                <span>Ketercapaian Rata-rata: --%</span>
-                <span>•</span>
-                <span>Semakin kecil kode ISO = semakin bersih</span>
+              <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <span id="heroCompliancePill" class="px-2.5 py-1 rounded-md font-bold bg-amber-50 text-amber-800 border border-amber-200 tabular-nums">
+                  Ketercapaian After Filter: 95.4%
+                </span>
+                <span id="heroStatusSummaryPill" class="px-2.5 py-1 rounded-md font-semibold bg-rose-50 text-rose-700 border border-rose-200">
+                  Ada Kanal di Atas Target
+                </span>
               </div>
             </div>
 
-            <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs space-y-1 min-w-[210px]">
-              <div class="flex justify-between text-slate-500">
-                <span>Filter:</span>
-                <span id="metaFilterInfo" class="font-semibold text-slate-800">SWI • 10 µm</span>
+            <div class="bg-slate-50/90 border border-slate-200/80 rounded-xl px-3.5 py-2.5 text-[11px] space-y-1 tabular-nums shrink-0">
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-slate-500">Filter:</span>
+                <span id="metaFilterInfo" class="font-bold text-slate-800">SWI • 10 µm</span>
               </div>
-              <div class="flex justify-between text-slate-500">
-                <span>Fuel Pass Filter:</span>
-                <span id="metaFuelPass" class="font-semibold text-slate-800 tabular-nums">1.056.470</span>
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-slate-500">Fuel Pass Filter:</span>
+                <span id="metaFuelPassFilter" class="font-bold text-slate-800">1.056.470</span>
               </div>
-              <div class="flex justify-between text-slate-500">
-                <span>Waktu Ukur:</span>
-                <span id="metaMeasureTime" class="font-semibold text-slate-800 tabular-nums">15-Dec-26 • 01:53</span>
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-slate-500">Waktu Ukur:</span>
+                <span id="metaMeasureTime" class="font-semibold text-slate-700">2026-12-15 • 01:53</span>
               </div>
             </div>
           </div>
 
-          <!-- 3 Particle Channel Cards (≥4 µm, ≥6 µm, ≥14 µm) -->
-          <div id="channelCardsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 mt-5">
-            <!-- Populated via JS -->
-          </div>
+          <!-- 3 Sub-Cards: ISO ≥ 4 µm, ISO ≥ 6 µm, ISO ≥ 14 µm -->
+          <div id="channelCardsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4"></div>
         </div>
 
-        <!-- Before vs After Filter Side-by-Side Comparison Strip -->
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">
+        <!-- Perbandingan Performa Filter — Before Filter vs. After Filter -->
+        <div class="rounded-xl border border-slate-200/90 bg-slate-50/60 p-3.5">
+          <div class="flex items-center justify-between gap-2 flex-wrap mb-2.5">
+            <div class="text-[11px] font-bold tracking-wide text-slate-700 uppercase">
               Perbandingan Performa Filter — Before Filter vs. After Filter
-            </h3>
-            <span id="filterReductionBadge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+            </div>
+            <span id="filterTrendBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
               Penurunan Kode Partikel Aktif
             </span>
           </div>
-          <div id="beforeAfterComparisonGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <!-- Populated via JS -->
-          </div>
+          <div id="beforeAfterDeltaGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
         </div>
       </div>
 
-      <!-- Right 4 Cols: Water Saturation, Fluid Temp, Flow & Filter Efficiency KPIs -->
-      <div class="xl:col-span-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-4">
-        <!-- Water Saturation Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Water Saturation (%)</span>
-            <span class="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">Sensor FCU</span>
+      <!-- Right Column (5 cols): Water Saturation (%), Flow Counter, Rata-rata Ketercapaian (Filter) -->
+      <div class="lg:col-span-5 flex flex-col gap-4">
+        <!-- Water Saturation (%) Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Water Saturation (%)</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-50 text-sky-700 border border-sky-200">
+              Sensor FCU
+            </span>
           </div>
-          <div class="mt-2 flex items-baseline justify-between gap-2">
-            <div id="kpiWaterSatMain" class="text-3xl font-extrabold text-slate-900 tabular-nums">41.48%</div>
-            <div id="kpiWaterSatSub" class="text-xs font-medium text-slate-500 tabular-nums">Before: 27.72% → After: 41.48%</div>
+
+          <div class="mt-2 flex items-baseline justify-between gap-2 flex-wrap">
+            <div id="waterSatHeroValue" class="text-3xl font-extrabold text-slate-900 tabular-nums">41.48%</div>
+            <div id="waterSatBeforeAfterText" class="text-xs text-slate-500 tabular-nums">
+              Before: 27.72% → After: 41.48%
+            </div>
           </div>
-          <div class="mt-3 w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-            <div id="waterSatProgressBar" class="h-full bg-sky-500 rounded-full transition-all duration-300" style="width: 41.48%"></div>
+
+          <div class="mt-3 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div id="waterSatProgressBar" class="h-full rounded-full bg-blue-600 transition-all duration-300" style="width: 41.48%;"></div>
           </div>
+
           <p class="mt-2 text-[11px] text-slate-500">
             100% = titik saturasi (air bebas mulai terpisah). Pantau perubahan Before vs. After filter.
           </p>
         </div>
 
-        <!-- Fluid Temperature & Sample Flow Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Suhu Fluida &amp; Flow Counter</span>
-            <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">Flow OK</span>
+        <!-- Suhu Fluida & Flow Counter Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Suhu Fluida &amp; Flow Counter</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Flow OK
+            </span>
           </div>
-          <div class="mt-3 grid grid-cols-2 gap-3">
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-              <div class="text-[11px] text-slate-500 font-medium">Suhu Fluida</div>
-              <div id="kpiTempValue" class="text-2xl font-extrabold text-slate-900 tabular-nums mt-0.5">29.4 °C</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">Batas operasi ≤ 70 °C</div>
-            </div>
-            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
-              <div class="text-[11px] text-slate-500 font-medium">Start → Flow Test</div>
-              <div id="kpiFlowRange" class="text-xs font-bold text-slate-800 tabular-nums mt-1.5">5.486.420</div>
-              <div id="kpiFlowTestEnd" class="text-xs font-semibold text-slate-500 tabular-nums">→ 6.542.890</div>
-            </div>
+        <!-- Flow Counter Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Flow Counter</span>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Flow OK
+            </span>
+          </div>
+
+          <div class="rounded-xl border border-slate-200/80 bg-slate-50/50 p-3">
+            <div class="text-[11px] font-semibold text-slate-500">Start → Flow Test</div>
+            <div id="startFlowHeroValue" class="mt-1 text-base font-extrabold text-slate-900 tabular-nums">5.486.420</div>
+            <div id="endFlowHeroValue" class="mt-0.5 text-xs font-semibold text-slate-600 tabular-nums">→ 6.542.890</div>
           </div>
         </div>
 
-        <!-- Ketercapaian Target & Fleet Average Card -->
-        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Rata-Rata Ketercapaian (Filter)</span>
-            <span class="text-xs font-semibold text-slate-600">Target vs Aktual</span>
+        <!-- Rata-rata Ketercapaian (Filter) Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs flex-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold tracking-wide text-slate-600 uppercase">Rata-rata Ketercapaian (Filter)</span>
+              <span class="text-[11px] font-medium text-slate-400">Target vs Aktual</span>
+            </div>
+
+            <div class="mt-2 flex items-baseline gap-2.5 flex-wrap">
+              <div id="avgComplianceHero" class="text-3xl font-extrabold text-slate-900 tabular-nums">95.4%</div>
+              <div id="avgComplianceCountText" class="text-xs text-slate-500 tabular-nums">Dari 10 data tersimpan</div>
+            </div>
           </div>
-          <div class="mt-2 flex items-baseline gap-3">
-            <div id="kpiAvgCompliance" class="text-3xl font-extrabold text-slate-900 tabular-nums">88.0%</div>
-            <div id="kpiFleetSummaryCount" class="text-xs text-slate-500">Dari 10 record monitoring</div>
+
+          <div id="unitNoteBanner" class="mt-3 rounded-xl bg-amber-50/80 border border-amber-200/80 px-3 py-2 text-xs font-medium text-amber-950">
+            Catatan (FT2510): SPBI PPA • Flow test terukur
           </div>
-          <p id="kpiOperatorNote" class="mt-2.5 text-xs text-slate-600 bg-amber-50/70 border border-amber-200/70 rounded-xl p-2.5">
-            Catatan: Filter SWI 10 µm menurunkan partikel kasar; periksa elemen filter jika kode After masih melampaui target.
-          </p>
         </div>
       </div>
     </section>
 
-    <!-- Interactive Charts Section -->
-    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      <!-- Trend Chart: ISO 4406 Before vs After per Unit -->
-      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+    <!-- Charts Row matching reference: Tren Kode ISO 4406 (Before vs. After Filter) & Water Saturation (%) — Before vs. After -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
           <div>
             <h2 class="text-sm font-bold text-slate-900">Tren Kode ISO 4406 (Before vs. After Filter)</h2>
-            <p class="text-xs text-slate-500">Perbandingan per unit pada filter aktif • Garis putus-putus menandakan target ISO 4406</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              Garis putus-putus = <strong>Before Filter</strong> • Garis solid = <strong>After Filter</strong> • Garis merah tipis = <strong>Target ISO 4</strong> (semakin rendah semakin bersih)
+            </p>
           </div>
-          <div class="flex items-center gap-2 text-xs">
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-red-50 text-red-700 font-medium">● ISO 4</span>
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-medium">● ISO 6</span>
-            <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-medium">● ISO 14</span>
+          <div class="flex items-center gap-3 text-[11px] font-semibold tabular-nums">
+            <span class="inline-flex items-center gap-1 text-rose-600"><span class="w-2 h-2 rounded-full bg-rose-600"></span>ISO 4</span>
+            <span class="inline-flex items-center gap-1 text-emerald-600"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>ISO 6</span>
+            <span class="inline-flex items-center gap-1 text-indigo-700"><span class="w-2 h-2 rounded-full bg-indigo-700"></span>ISO 14</span>
           </div>
         </div>
-        <div class="relative h-64 sm:h-72 w-full">
+        <div class="relative h-60 w-full">
           <canvas id="isoTrendChart"></canvas>
         </div>
       </div>
 
-      <!-- Secondary Chart: Water Saturation (%) Before vs After -->
-      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
-        <div class="mb-4">
-          <h2 class="text-sm font-bold text-slate-900">Water Saturation (%) — Before vs. After</h2>
-          <p class="text-xs text-slate-500">Pemantauan kadar saturasi air per unit FT / FS terfilter</p>
+      <div class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
+        <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Water Saturation (%) — Before vs. After</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">
+              Pemantauan kadar saturasi air per unit FT / FS terfilter
+            </p>
+          </div>
         </div>
-        <div class="relative h-64 sm:h-72 w-full">
-          <canvas id="waterSatChart"></canvas>
+        <div class="relative h-60 w-full">
+          <canvas id="waterSatBarChart"></canvas>
         </div>
       </div>
     </section>
 
-    <!-- Daily Summary Table with Averages (Replacing Manual Excel Recap) -->
-    <section class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+    <!-- Full Summary Table matching reference: Tabel Rekap Harian & Performa Filter (ISO 4406) -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs">
       <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
-        <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <h2 class="text-base font-bold text-slate-900">Tabel Rekap Harian &amp; Performa Filter (ISO 4406)</h2>
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">Otomatis dari FCU1315</span>
-          </div>
-          <p class="text-xs text-slate-500 mt-0.5">
-            Menampilkan data Before Filter, After Filter, Target, Ketercapaian (%), Water Saturation (%), dan baris rata-rata otomatis.
-          </p>
+        <div class="flex flex-wrap items-center gap-2.5">
+          <h2 class="text-sm sm:text-base font-bold text-slate-900">Tabel Rekap Harian &amp; Performa Filter (ISO 4406)</h2>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            Otomatis dari FCU1315
+          </span>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="w-full md:w-64">
           <input
             id="searchUnitInput"
             type="text"
             oninput="renderSummaryTable()"
             placeholder="Cari No. Unit / Lokasi / Filter..."
-            class="w-full sm:w-60 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-red-500/30 focus:border-red-500"
+            class="w-full rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-blue-600"
           />
         </div>
       </div>
 
+      <p class="text-xs text-slate-500 mb-3">
+        Menampilkan data Before Filter, After Filter, Target, Ketercapaian (%), Water Saturation (%), dan baris rata-rata otomatis. Klik baris unit untuk memfokuskan dashboard.
+      </p>
+
       <div class="table-scroll overflow-x-auto rounded-xl border border-slate-200">
-        <table class="min-w-full divide-y divide-slate-200 text-xs tabular-nums">
-          <thead class="bg-slate-50 text-slate-700 font-bold">
-            <tr>
-              <th rowspan="2" class="px-3 py-2.5 text-left border-r border-slate-200 sticky left-0 bg-slate-50 z-10">No. Unit</th>
-              <th rowspan="2" class="px-2.5 py-2.5 text-center border-r border-slate-200">Tipe</th>
-              <th rowspan="2" class="px-3 py-2.5 text-left border-r border-slate-200">Lokasi / Port</th>
-              <th rowspan="2" class="px-3 py-2.5 text-left border-r border-slate-200">Filter (µm)</th>
-              <th rowspan="2" class="px-2.5 py-2.5 text-center border-r border-slate-200">Tanggal</th>
-              <th colspan="3" class="px-2 py-1.5 text-center border-b border-r border-slate-200 bg-amber-50/70 text-amber-900">Before Filter</th>
-              <th colspan="3" class="px-2 py-1.5 text-center border-b border-r border-slate-200 bg-emerald-50/70 text-emerald-900">After Filter</th>
-              <th colspan="3" class="px-2 py-1.5 text-center border-b border-r border-slate-200 bg-slate-100/80 text-slate-800">Target ISO</th>
-              <th colspan="4" class="px-2 py-1.5 text-center border-b border-r border-slate-200 bg-blue-50/60 text-blue-900">Ketercapaian (%)</th>
-              <th colspan="2" class="px-2 py-1.5 text-center border-b border-r border-slate-200 bg-sky-50/60 text-sky-900">Water Sat (%)</th>
-              <th rowspan="2" class="px-3 py-2.5 text-left">Catatan</th>
+        <table class="min-w-full text-xs border-collapse tabular-nums">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+              <th rowspan="2" class="px-3 py-2.5 text-left font-bold border-r border-slate-200 sticky left-0 bg-slate-100 z-10">No. Unit</th>
+              <th rowspan="2" class="px-2.5 py-2.5 text-center font-bold border-r border-slate-200">Tipe</th>
+              <th rowspan="2" class="px-3 py-2.5 text-left font-bold border-r border-slate-200">Lokasi / Port</th>
+              <th rowspan="2" class="px-3 py-2.5 text-left font-bold border-r border-slate-200">Filter (µm)</th>
+              <th rowspan="2" class="px-2.5 py-2.5 text-center font-bold border-r border-slate-200">Tanggal</th>
+              <th colspan="3" class="px-2 py-1.5 text-center font-bold bg-amber-50 text-amber-900 border-r border-slate-200">Before Filter</th>
+              <th colspan="3" class="px-2 py-1.5 text-center font-bold bg-emerald-50 text-emerald-900 border-r border-slate-200">After Filter</th>
+              <th colspan="3" class="px-2 py-1.5 text-center font-bold bg-slate-100 text-slate-800 border-r border-slate-200">Target ISO</th>
+              <th colspan="4" class="px-2 py-1.5 text-center font-bold bg-blue-50 text-blue-900 border-r border-slate-200">Ketercapaian (%)</th>
+              <th colspan="2" class="px-2 py-1.5 text-center font-bold bg-sky-50 text-sky-900 border-r border-slate-200">Water Sat (%)</th>
+              <th rowspan="2" class="px-3 py-2.5 text-left font-bold">Catatan</th>
             </tr>
-            <tr class="bg-slate-50/90 text-[11px] font-semibold text-slate-600">
-              <!-- Before -->
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-amber-50/40">4µm</th>
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-amber-50/40">6µm</th>
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-amber-50/40">14µm</th>
-              <!-- After -->
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-emerald-50/40">4µm</th>
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-emerald-50/40">6µm</th>
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-emerald-50/40">14µm</th>
-              <!-- Target -->
+            <tr class="bg-slate-50 text-[11px] text-slate-600 border-b border-slate-200">
+              <th class="px-2 py-1.5 text-center bg-amber-50/60 border-r border-slate-200">4µm</th>
+              <th class="px-2 py-1.5 text-center bg-amber-50/60 border-r border-slate-200">6µm</th>
+              <th class="px-2 py-1.5 text-center bg-amber-50/60 border-r border-slate-200">14µm</th>
+              <th class="px-2 py-1.5 text-center bg-emerald-50/60 border-r border-slate-200">4µm</th>
+              <th class="px-2 py-1.5 text-center bg-emerald-50/60 border-r border-slate-200">6µm</th>
+              <th class="px-2 py-1.5 text-center bg-emerald-50/60 border-r border-slate-200">14µm</th>
               <th class="px-2 py-1.5 text-center border-r border-slate-200">4</th>
               <th class="px-2 py-1.5 text-center border-r border-slate-200">6</th>
               <th class="px-2 py-1.5 text-center border-r border-slate-200">14</th>
-              <!-- Ketercapaian -->
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-blue-50/30">ISO 4</th>
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-blue-50/30">ISO 6</th>
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-blue-50/30">ISO 14</th>
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-blue-50/50 font-bold">Avg</th>
-              <!-- Water Sat -->
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-sky-50/30">Before</th>
-              <th class="px-2 py-1.5 text-center border-r border-slate-200 bg-sky-50/30">After</th>
+              <th class="px-2 py-1.5 text-center bg-blue-50/60 border-r border-slate-200">ISO 4</th>
+              <th class="px-2 py-1.5 text-center bg-blue-50/60 border-r border-slate-200">ISO 6</th>
+              <th class="px-2 py-1.5 text-center bg-blue-50/60 border-r border-slate-200">ISO 14</th>
+              <th class="px-2 py-1.5 text-center font-bold bg-blue-100/70 border-r border-slate-200">Avg</th>
+              <th class="px-2 py-1.5 text-center bg-sky-50/60 border-r border-slate-200">Before</th>
+              <th class="px-2 py-1.5 text-center bg-sky-50/60 border-r border-slate-200">After</th>
             </tr>
           </thead>
-          <tbody id="summaryTableBody" class="divide-y divide-slate-200 bg-white">
-            <!-- Populated via JS -->
-          </tbody>
-          <tfoot id="summaryTableFoot" class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
-            <!-- Average row populated via JS -->
-          </tfoot>
+          <tbody id="summaryTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          <tfoot id="summaryTableFoot" class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300"></tfoot>
         </table>
       </div>
     </section>
+
   </main>
 
   <!-- Footer -->
-  <footer class="bg-white border-t border-slate-200 mt-8">
-    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
+  <footer class="bg-white border-t border-slate-200 mt-6">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-slate-500">
       <div>
-        Prototype Dashboard Cleanliness Fuel • Standar <strong class="text-slate-700">ISO 4406</strong> • Perangkat <strong class="text-slate-700">HYDAC FCU1315-4-U-AS-1</strong>
+        Dashboard Cleanliness Fuel • Standar <strong class="text-slate-700">ISO 4406</strong> • Perangkat <strong class="text-slate-700">HYDAC FCU1315-4-U-AS-1</strong> (PT Putra Perkasa Abadi)
       </div>
       <div>
-        Siap dikembangkan ke jalur data langsung FluMoS / Gateway &amp; Database Pusat
+        Base Data: Monitoring Cleanliness Fuel FT 15 Desember 2026 (SPBI PPA &amp; SPBI Bukit Asam)
       </div>
     </div>
   </footer>
 
-  <!-- Modal: Log New Before / After Reading -->
-  <div id="logReadingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full p-5 sm:p-6 my-auto">
-      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+  <!-- Modal: Catat Bacaan Before / After -->
+  <div id="logReadingModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full p-6 shadow-xl my-auto">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-200">
         <div>
-          <h3 class="text-base font-bold text-slate-900">Catat Pembacaan Before / After Filter (FCU1315)</h3>
-          <p class="text-xs text-slate-500">Simulasikan pembacaan langsung dari unit FT / FS tanpa input Excel manual</p>
+          <h3 class="text-base font-bold text-slate-900">Catat Bacaan Baru (Before &amp; After Filter)</h3>
+          <p class="text-xs text-slate-500">Data tersimpan ke browser dan sinkron ke Google Sheets jika URL Web App aktif.</p>
         </div>
-        <button type="button" onclick="closeLogModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
-          </svg>
-        </button>
+        <button type="button" onclick="closeLogModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 cursor-pointer">✕</button>
       </div>
 
-      <form id="readingForm" onsubmit="handleSaveReading(event)" class="mt-4 space-y-4 text-xs">
+      <form id="logReadingForm" onsubmit="handleSaveReading(event)" class="mt-4 space-y-4 text-xs">
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">No. Unit</label>
-            <input id="formUnitCode" type="text" required value="FT2510" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold" />
+            <label for="formUnitCode" class="block font-semibold text-slate-700 mb-1">Nomor Unit</label>
+            <select id="formUnitCode" required onchange="handleFormUnitSelectChange()" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900"></select>
           </div>
           <div>
-            <label class="block font-semibold text-slate-700 mb-1">Kategori Unit</label>
-            <select id="formCategory" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white">
-              <option value="FT">FT (Fuel Truck)</option>
-              <option value="FS">FS (Fuel Station)</option>
+            <label class="block font-semibold text-slate-700 mb-1">Kategori</label>
+            <select id="formCategory" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+              <option value="FT">Fuel Truck</option>
+              <option value="FS">Fuel Storage</option>
+              <option value="TR">Transportir</option>
             </select>
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Lokasi / SPBI</label>
-            <select id="formLocation" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium bg-white">
+            <select id="formLocation" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
               <option value="SPBI PPA">SPBI PPA</option>
               <option value="SPBI Bukit Asam">SPBI Bukit Asam</option>
               <option value="Fuel Station Area">Fuel Station Area</option>
@@ -512,79 +474,111 @@
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Filter Merk &amp; Ukuran (µm)</label>
-            <input id="formFilterInfo" type="text" value="SWI • 10 µm" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="formFilterInfo" type="text" value="SWI • 10 µm" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Tanggal</label>
-            <input id="formDate" type="date" required value="2026-12-16" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <input id="formDate" type="date" required value="2026-12-15" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
           </div>
           <div>
             <label class="block font-semibold text-slate-700 mb-1">Sample Port</label>
-            <input id="formPort" type="text" value="GUN" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            <select id="formPort" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+              <option value="GUN">GUN</option>
+              <option value="TANGKI">TANGKI</option>
+            </select>
           </div>
         </div>
 
-        <!-- Before Filter ISO -->
-        <div class="bg-amber-50/60 border border-amber-200 rounded-xl p-3.5">
-          <div class="font-bold text-amber-900 mb-2">Before Filter — Kode ISO 4406 &amp; Water Saturation (%)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Filter Merk &amp; Ukuran (µm)</label>
+            <input id="formFilterInfo" type="text" value="SWI • 10 µm" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Tanggal</label>
+            <input id="formDate" type="date" required value="2026-12-15" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Sample Port</label>
+            <select id="formPort" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+              <option value="GUN">GUN</option>
+              <option value="DISPATCH-1">DISPATCH-1</option>
+              <option value="PORT-A">PORT-A</option>
+              <option value="PORT-B">PORT-B</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Start Flow</label>
+            <input id="formStartFlow" type="number" value="5486420" oninput="updateAutoFuelPassFilter()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Flow Test</label>
+            <input id="formFlowTest" type="number" value="6542890" oninput="updateAutoFuelPassFilter()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-700 mb-1">Fuel Pass Filter (Otomatis)</label>
+            <input id="formFuelPassFilter" type="number" value="1056470" readonly class="w-full rounded-lg border border-slate-200 bg-slate-100 text-slate-700 font-semibold px-3 py-2 text-sm tabular-nums" />
+          </div>
+        </div>
+
+        <div class="bg-amber-50/70 border border-amber-200 rounded-xl p-3.5">
+          <div class="font-bold text-amber-900 mb-2">Before Filter (ISO 4406 &amp; Water Sat)</div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div>
-              <label class="block text-amber-800 mb-1">ISO ≥4 µm</label>
-              <input id="formBefore4" type="number" step="0.1" required value="21.7" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+              <label class="block text-[11px] font-semibold text-amber-900 mb-1">ISO 4 µm</label>
+              <input id="formBefore4" type="number" step="0.1" required value="21.7" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
             </div>
             <div>
-              <label class="block text-amber-800 mb-1">ISO ≥6 µm</label>
-              <input id="formBefore6" type="number" step="0.1" required value="19.9" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+              <label class="block text-[11px] font-semibold text-amber-900 mb-1">ISO 6 µm</label>
+              <input id="formBefore6" type="number" step="0.1" required value="19.9" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
             </div>
             <div>
-              <label class="block text-amber-800 mb-1">ISO ≥14 µm</label>
-              <input id="formBefore14" type="number" step="0.1" required value="16.4" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+              <label class="block text-[11px] font-semibold text-amber-900 mb-1">ISO 14 µm</label>
+              <input id="formBefore14" type="number" step="0.1" required value="16.4" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
             </div>
             <div>
-              <label class="block text-amber-800 mb-1">Water Sat Before (%)</label>
-              <input id="formSatBefore" type="number" step="0.01" required value="27.72" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+              <label class="block text-[11px] font-semibold text-amber-900 mb-1">Water Sat (%)</label>
+              <input id="formSatBefore" type="number" step="0.01" required value="27.72" class="w-full rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
             </div>
           </div>
         </div>
 
-        <!-- After Filter ISO -->
-        <div class="bg-emerald-50/60 border border-emerald-200 rounded-xl p-3.5">
-          <div class="font-bold text-emerald-900 mb-2">After Filter — Kode ISO 4406, Water Sat (%) &amp; Suhu</div>
-          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3.5">
+          <div class="font-bold text-emerald-900 mb-2">After Filter (ISO 4406 &amp; Water Sat)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div>
-              <label class="block text-emerald-800 mb-1">ISO ≥4 µm</label>
-              <input id="formAfter4" type="number" step="0.1" required value="18.3" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+              <label class="block text-[11px] font-semibold text-emerald-900 mb-1">ISO 4 µm</label>
+              <input id="formAfter4" type="number" step="0.1" required value="18.3" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
             </div>
             <div>
-              <label class="block text-emerald-800 mb-1">ISO ≥6 µm</label>
-              <input id="formAfter6" type="number" step="0.1" required value="14.6" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+              <label class="block text-[11px] font-semibold text-emerald-900 mb-1">ISO 6 µm</label>
+              <input id="formAfter6" type="number" step="0.1" required value="14.6" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
             </div>
             <div>
-              <label class="block text-emerald-800 mb-1">ISO ≥14 µm</label>
-              <input id="formAfter14" type="number" step="0.1" required value="16.6" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+              <label class="block text-[11px] font-semibold text-emerald-900 mb-1">ISO 14 µm</label>
+              <input id="formAfter14" type="number" step="0.1" required value="16.6" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
             </div>
             <div>
-              <label class="block text-emerald-800 mb-1">Water Sat After (%)</label>
-              <input id="formSatAfter" type="number" step="0.01" required value="30.15" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
-            </div>
-            <div>
-              <label class="block text-emerald-800 mb-1">Suhu (°C)</label>
-              <input id="formTemp" type="number" step="0.1" required value="30.4" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm font-semibold tabular-nums" />
+              <label class="block text-[11px] font-semibold text-emerald-900 mb-1">Water Sat (%)</label>
+              <input id="formSatAfter" type="number" step="0.01" required value="41.48" class="w-full rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-sm tabular-nums" />
             </div>
           </div>
         </div>
 
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">Catatan Operator</label>
-          <input id="formNote" type="text" placeholder="Contoh: Sampling normal setelah transfer / cek elemen filter" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          <label class="block font-semibold text-slate-700 mb-1">Catatan</label>
+          <input id="formNote" type="text" placeholder="Contoh: SPBI PPA • Flow test terukur" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
         </div>
 
-        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
-          <button type="button" onclick="closeLogModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer">
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+          <button type="button" onclick="closeLogModal()" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 font-semibold hover:bg-slate-50 cursor-pointer">
             Batal
           </button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold shadow-sm cursor-pointer">
-            Simpan ke Dashboard
+          <button type="submit" class="px-4 py-2 rounded-lg bg-red-600 hover:bg-red-700 text-white font-semibold cursor-pointer">
+            Simpan Bacaan
           </button>
         </div>
       </form>
@@ -592,248 +586,118 @@
   </div>
 
   <script>
-    /**
-     * Initial seed records inspired by the user's PDF monitoring sheets
-     * (FT2510, FT2516, FA52501AMM, FA52506AMM, FT2503, FT2504, FT2524, FT2528, FT2534)
-     * plus sample FS unit entries so FT vs FS filtering and averages work immediately.
-     */
-    const initialRecords = [
-      {
-        id: 'rec-1',
-        unitCode: 'FT2510',
-        category: 'FT',
-        location: 'SPBI PPA',
-        port: 'GUN',
-        filterInfo: 'SWI • 10 µm',
-        date: '2026-12-15',
-        timeBefore: '01:56',
-        timeAfter: '01:53',
-        startFlow: 5486420,
-        flowTest: 6542890,
-        fuelPassFilter: 1056470,
-        tempC: 29.8,
-        before: { iso4: 21.7, iso6: 19.9, iso14: 16.4, sat: 27.72 },
-        after: { iso4: 18.3, iso6: 14.6, iso14: 16.6, sat: 41.48 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'SPBI PPA • Flow test terukur'
-      },
-      {
-        id: 'rec-2',
-        unitCode: 'FT2516',
-        category: 'FT',
-        location: 'SPBI PPA',
-        port: 'GUN',
-        filterInfo: 'SWI • 10 µm',
-        date: '2026-12-15',
-        timeBefore: '20:59',
-        timeAfter: '21:02',
-        startFlow: 23900710,
-        flowTest: 24711642,
-        fuelPassFilter: 810932,
-        tempC: 30.6,
-        before: { iso4: 21.4, iso6: 19.3, iso14: 17.5, sat: 32.51 },
-        after: { iso4: 19.1, iso6: 12.9, iso14: 12.9, sat: 28.64 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'ISO 6 & 14 membaik setelah filter'
-      },
-      {
-        id: 'rec-3',
-        unitCode: 'FA52501AMM',
-        category: 'FT',
-        location: 'SPBI PPA',
-        port: 'GUN',
-        filterInfo: 'SWI • 10 µm',
-        date: '2026-12-15',
-        timeBefore: '21:42',
-        timeAfter: '21:06',
-        startFlow: 4467682,
-        flowTest: 4763655,
-        fuelPassFilter: 295973,
-        tempC: 31.4,
-        before: { iso4: 20.9, iso6: 18.7, iso14: 19.7, sat: 26.37 },
-        after: { iso4: 22.2, iso6: 19.8, iso14: 16.6, sat: 26.36 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'Cek indikasi kontaminasi lanjutan'
-      },
-      {
-        id: 'rec-4',
-        unitCode: 'FA52506AMM',
-        category: 'FT',
-        location: 'SPBI PPA',
-        port: 'GUN',
-        filterInfo: 'BP FILTER • 10 µm',
-        date: '2026-12-15',
-        timeBefore: '21:10',
-        timeAfter: '21:08',
-        startFlow: 3152904,
-        flowTest: 4225586,
-        fuelPassFilter: 1072682,
-        tempC: 30.1,
-        before: { iso4: 19.8, iso6: 14.8, iso14: 18.8, sat: 25.60 },
-        after: { iso4: 17.8, iso6: 13.6, iso14: 17.2, sat: 29.21 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'ISO 4 & 6 masuk batas target'
-      },
-      {
-        id: 'rec-5',
-        unitCode: 'FT2503',
-        category: 'FT',
-        location: 'SPBI Bukit Asam',
-        port: 'GUN',
-        filterInfo: 'SWI • 10 µm',
-        date: '2026-12-15',
-        timeBefore: '20:55',
-        timeAfter: '20:57',
-        startFlow: 6863529,
-        flowTest: 7202417,
-        fuelPassFilter: 338888,
-        tempC: 28.9,
-        before: { iso4: 21.5, iso6: 20.1, iso14: 16.5, sat: 25.80 },
-        after: { iso4: 19.8, iso6: 18.4, iso14: 14.7, sat: 30.49 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'SPBI Bukit Asam'
-      },
-      {
-        id: 'rec-6',
-        unitCode: 'FT2504',
-        category: 'FT',
-        location: 'SPBI Bukit Asam',
-        port: 'GUN',
-        filterInfo: 'SWI • 10 µm',
-        date: '2026-12-15',
-        timeBefore: '21:00',
-        timeAfter: '21:03',
-        startFlow: 7133104,
-        flowTest: 7195288,
-        fuelPassFilter: 62184,
-        tempC: 27.3,
-        before: { iso4: 22.8, iso6: 21.8, iso14: 19.1, sat: 25.75 },
-        after: { iso4: 19.8, iso6: 18.6, iso14: 15.7, sat: 33.69 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'SPBI Bukit Asam'
-      },
-      {
-        id: 'rec-7',
-        unitCode: 'FT2524',
-        category: 'FT',
-        location: 'SPBI Bukit Asam',
-        port: 'GUN',
-        filterInfo: 'SWI • 10 µm',
-        date: '2026-12-15',
-        timeBefore: '21:19',
-        timeAfter: '21:17',
-        startFlow: 484195,
-        flowTest: 674201,
-        fuelPassFilter: 190006,
-        tempC: 29.2,
-        before: { iso4: 19.0, iso6: 17.7, iso14: 14.1, sat: 27.82 },
-        after: { iso4: 19.1, iso6: 17.7, iso14: 14.0, sat: 26.06 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'Stabil di sekitar target'
-      },
-      {
-        id: 'rec-8',
-        unitCode: 'FT2528',
-        category: 'FT',
-        location: 'SPBI Bukit Asam',
-        port: 'GUN',
-        filterInfo: 'SWI • 10 µm',
-        date: '2026-12-15',
-        timeBefore: '21:12',
-        timeAfter: '21:14',
-        startFlow: 3358432,
-        flowTest: 3579297,
-        fuelPassFilter: 220865,
-        tempC: 29.5,
-        before: { iso4: 22.5, iso6: 21.3, iso14: 17.9, sat: 21.26 },
-        after: { iso4: 21.8, iso6: 20.5, iso14: 16.9, sat: 27.15 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'Perlu evaluasi filter/tangki'
-      },
-      {
-        id: 'rec-9',
-        unitCode: 'FT2534',
-        category: 'FT',
-        location: 'SPBI Bukit Asam',
-        port: 'GUN',
-        filterInfo: 'SWI • 10 µm',
-        date: '2026-12-15',
-        timeBefore: '21:40',
-        timeAfter: '21:04',
-        startFlow: 9476178,
-        flowTest: 9939235,
-        fuelPassFilter: 463057,
-        tempC: 30.2,
-        before: { iso4: 24.0, iso6: 23.4, iso14: 21.5, sat: 40.27 },
-        after: { iso4: 19.8, iso6: 18.4, iso14: 14.3, sat: 17.30 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'Penurunan signifikan & sat air turun'
-      },
-      {
-        id: 'rec-10',
-        unitCode: 'FS01',
-        category: 'FS',
-        location: 'Fuel Station Area',
-        port: 'DISPATCH-1',
-        filterInfo: 'HYDAC • 5 µm',
-        date: '2026-12-16',
-        timeBefore: '08:15',
-        timeAfter: '08:22',
-        startFlow: 12450000,
-        flowTest: 12980500,
-        fuelPassFilter: 530500,
-        tempC: 31.1,
-        before: { iso4: 19.5, iso6: 17.8, iso14: 15.2, sat: 24.10 },
-        after: { iso4: 16.8, iso6: 14.5, iso14: 12.1, sat: 22.80 },
-        target: { iso4: 18, iso6: 16, iso14: 13 },
-        note: 'Unit FS01 lolos target semua kanal'
-      }
+    const ALLOWED_PORT_CATEGORIES = ['GUN', 'TANGKI'];
+    const DEFAULT_UNIT_CATALOG = [
+      { unitCode: 'FT52501', category: 'FT', location: 'SPBI PPA', port: 'GUN', filterInfo: 'SWI • 10 µm', startFlow: 4467682, flowTest: 4763655, fuelPassFilter: 295973, before: { iso4: 20.9, iso6: 18.7, iso14: 19.7, sat: 26.37 }, after: { iso4: 22.2, iso6: 19.8, iso14: 16.6, sat: 26.36 }, note: 'Flow test terukur' },
+      { unitCode: 'FT52506', category: 'FT', location: 'SPBI PPA', port: 'GUN', filterInfo: 'BP FILTER • 10 µm', startFlow: 3152904, flowTest: 4225586, fuelPassFilter: 1072682, before: { iso4: 19.8, iso6: 14.8, iso14: 18.8, sat: 25.60 }, after: { iso4: 17.8, iso6: 13.6, iso14: 17.2, sat: 29.21 }, note: 'Flow test terukur' },
+      { unitCode: 'FT2510', category: 'FT', location: 'SPBI PPA', port: 'GUN', filterInfo: 'SWI • 10 µm', startFlow: 5486420, flowTest: 6542890, fuelPassFilter: 1056470, before: { iso4: 21.7, iso6: 19.9, iso14: 16.4, sat: 27.72 }, after: { iso4: 18.3, iso6: 14.6, iso14: 16.6, sat: 41.48 }, note: 'Flow test terukur' },
+      { unitCode: 'FT2516', category: 'FT', location: 'SPBI PPA', port: 'GUN', filterInfo: 'SWI • 10 µm', startFlow: 23900710, flowTest: 24711642, fuelPassFilter: 810932, before: { iso4: 21.4, iso6: 19.3, iso14: 17.5, sat: 32.51 }, after: { iso4: 19.1, iso6: 12.9, iso14: 12.9, sat: 28.64 }, note: 'Flow test terukur' },
+      { unitCode: 'FT2503', category: 'FT', location: 'SPBI Bukit Asam', port: 'GUN', filterInfo: 'SWI • 10 µm', startFlow: 6863529, flowTest: 7202417, fuelPassFilter: 338888, before: { iso4: 21.5, iso6: 20.1, iso14: 16.5, sat: 25.80 }, after: { iso4: 19.8, iso6: 18.4, iso14: 14.7, sat: 30.49 }, note: 'Flow test terukur' },
+      { unitCode: 'FT2504', category: 'FT', location: 'SPBI Bukit Asam', port: 'GUN', filterInfo: 'SWI • 10 µm', startFlow: 7133104, flowTest: 7195288, fuelPassFilter: 62184, before: { iso4: 22.8, iso6: 21.8, iso14: 19.1, sat: 25.75 }, after: { iso4: 19.8, iso6: 18.6, iso14: 15.7, sat: 33.69 }, note: 'Flow test terukur' },
+      { unitCode: 'FT2524', category: 'FT', location: 'SPBI Bukit Asam', port: 'GUN', filterInfo: 'SWI • 10 µm', startFlow: 484195, flowTest: 674201, fuelPassFilter: 190006, before: { iso4: 19.0, iso6: 17.7, iso14: 14.1, sat: 27.82 }, after: { iso4: 19.1, iso6: 17.7, iso14: 14.0, sat: 26.06 }, note: 'Flow test terukur' },
+      { unitCode: 'FT2528', category: 'FT', location: 'SPBI Bukit Asam', port: 'GUN', filterInfo: 'SWI • 10 µm', startFlow: 3358432, flowTest: 3579297, fuelPassFilter: 220865, before: { iso4: 22.5, iso6: 21.3, iso14: 17.9, sat: 21.26 }, after: { iso4: 21.8, iso6: 20.5, iso14: 16.9, sat: 27.15 }, note: 'Flow test terukur' },
+      { unitCode: 'FS01', category: 'FS', location: 'Fuel Station Area', port: 'TANGKI', filterInfo: 'HYDAC • 5 µm', startFlow: 12450900, flowTest: 13260400, fuelPassFilter: 809500, before: { iso4: 19.5, iso6: 17.8, iso14: 15.2, sat: 24.10 }, after: { iso4: 16.8, iso6: 14.5, iso14: 12.1, sat: 22.80 }, note: 'Tangki normal' },
+      { unitCode: 'FS02', category: 'FS', location: 'Fuel Station Area', port: 'TANGKI', filterInfo: 'HYDAC • 5 µm', startFlow: 9120000, flowTest: 9650000, fuelPassFilter: 530000, before: { iso4: 19.2, iso6: 17.4, iso14: 14.8, sat: 23.40 }, after: { iso4: 16.5, iso6: 14.2, iso14: 11.9, sat: 21.90 }, note: 'Tangki normal' },
+      { unitCode: 'FS03', category: 'FS', location: 'Fuel Station Area', port: 'TANGKI', filterInfo: 'HYDAC • 5 µm', startFlow: 7840000, flowTest: 8310000, fuelPassFilter: 470000, before: { iso4: 19.8, iso6: 18.0, iso14: 15.1, sat: 24.80 }, after: { iso4: 17.1, iso6: 14.8, iso14: 12.4, sat: 22.50 }, note: 'Tangki normal' },
+      { unitCode: 'FS04', category: 'FS', location: 'Fuel Station Area', port: 'TANGKI', filterInfo: 'HYDAC • 5 µm', startFlow: 6420000, flowTest: 6910000, fuelPassFilter: 490000, before: { iso4: 18.9, iso6: 17.1, iso14: 14.5, sat: 22.90 }, after: { iso4: 16.2, iso6: 13.9, iso14: 11.6, sat: 21.20 }, note: 'Tangki normal' },
+      { unitCode: 'FS05', category: 'FS', location: 'Fuel Station Area', port: 'TANGKI', filterInfo: 'HYDAC • 5 µm', startFlow: 5310000, flowTest: 5790000, fuelPassFilter: 480000, before: { iso4: 19.4, iso6: 17.6, iso14: 14.9, sat: 23.70 }, after: { iso4: 16.9, iso6: 14.4, iso14: 12.0, sat: 22.10 }, note: 'Tangki normal' },
+      { unitCode: 'FS06', category: 'FS', location: 'Fuel Station Area', port: 'TANGKI', filterInfo: 'HYDAC • 5 µm', startFlow: 4890000, flowTest: 5340000, fuelPassFilter: 450000, before: { iso4: 19.1, iso6: 17.3, iso14: 14.6, sat: 23.10 }, after: { iso4: 16.6, iso6: 14.1, iso14: 11.8, sat: 21.70 }, note: 'Tangki normal' },
+      { unitCode: 'PSP01', category: 'TR', location: 'SPBI PPA', port: 'TANGKI', filterInfo: 'SWI • 10 µm', startFlow: 8150000, flowTest: 8790000, fuelPassFilter: 640000, before: { iso4: 20.6, iso6: 18.5, iso14: 16.2, sat: 25.10 }, after: { iso4: 17.6, iso6: 15.1, iso14: 12.8, sat: 23.40 }, note: 'Transportir terukur' },
+      { unitCode: 'PSP02', category: 'TR', location: 'SPBI Bukit Asam', port: 'TANGKI', filterInfo: 'SWI • 10 µm', startFlow: 6780000, flowTest: 7320000, fuelPassFilter: 540000, before: { iso4: 21.1, iso6: 19.0, iso14: 16.7, sat: 26.20 }, after: { iso4: 17.9, iso6: 15.4, iso14: 13.0, sat: 24.10 }, note: 'Transportir terukur' }
     ];
 
-    // Application state
-    const state = {
-      records: JSON.parse(JSON.stringify(initialRecords)),
-      categoryFilter: 'ALL',
-      locationFilter: 'ALL',
-      dateFilter: 'ALL',
-      selectedUnitId: 'rec-1',
-      activeStage: 'AFTER', // 'AFTER' | 'BEFORE'
-      pollingTimer: null,
-      pollingStep: 0
-    };
-
-    let isoChartInstance = null;
-    let waterChartInstance = null;
-
-    /**
-     * Show non-blocking toast message
-     */
-    function showToast(message, tone = 'info') {
-      const container = document.getElementById('toastContainer');
-      const toast = document.createElement('div');
-      const styles = {
-        info: 'bg-slate-900 text-white border-slate-700',
-        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
-        warn: 'bg-amber-900 text-amber-50 border-amber-700'
-      };
-      toast.className = `pointer-events-auto rounded-xl border px-4 py-2.5 text-xs font-medium shadow-lg transition-all ${styles[tone] || styles.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        setTimeout(() => toast.remove(), 250);
-      }, 3200);
+    function normalizePortCategory(port) {
+      const upper = String(port || '').trim().toUpperCase();
+      return upper === 'TANGKI' ? 'TANGKI' : 'GUN';
     }
 
-    /**
-     * Calculate ketercapaian (%) for ISO 4406 where lower code = cleaner fuel.
-     * Formula: (target / actual) * 100, capped at 120% display ceiling for clean KPI readability
-     * while keeping exact ratio calculation.
-     */
+    function normalizeUnitCategory(cat, unitCode) {
+      const upper = String(cat || '').trim().toUpperCase();
+      if (upper === 'TR' || upper === 'TRANSPORTIR' || String(unitCode || '').toUpperCase().startsWith('PSP')) {
+        return 'TR';
+      }
+      if (upper === 'FS' || upper === 'FUEL STORAGE' || String(unitCode || '').toUpperCase().startsWith('FS')) {
+        return 'FS';
+      }
+      return 'FT';
+    }
+
+    function getCategoryLabel(cat) {
+      if (cat === 'FS') return 'Fuel Storage';
+      if (cat === 'TR') return 'Transportir';
+      return 'Fuel Truck';
+    }
+
+    const initialRecords = DEFAULT_UNIT_CATALOG.map((item, idx) => ({
+      id: `rec-${item.unitCode.toLowerCase()}`,
+      unitCode: item.unitCode,
+      category: item.category,
+      location: item.location,
+      port: normalizePortCategory(item.port),
+      filterInfo: item.filterInfo,
+      filterType: item.category === 'FS' ? 'Coalescer' : 'Cartridge',
+      date: idx < 8 ? '2026-12-15' : '2026-12-16',
+      timeBefore: '20:50',
+      timeAfter: '20:55',
+      startFlow: item.startFlow,
+      flowTest: item.flowTest,
+      fuelPassFilter: item.fuelPassFilter,
+      before: { ...item.before },
+      after: { ...item.after },
+      target: { iso4: 18, iso6: 16, iso14: 13 },
+      note: item.note
+    }));
+
+    const STORAGE_KEY_RECORDS = 'ppa_hydac_fcu1315_ft_15dec26_v2';
+    const STORAGE_KEY_SCRIPT_URL = 'ppa_hydac_apps_script_url_v1';
+    // Masukkan URL Google Apps Script Web App Anda di bawah ini (tidak ditampilkan di interface):
+    const EMBEDDED_APPS_SCRIPT_URL = '';
+
+    const state = {
+      records: loadInitialRecords(),
+      appsScriptUrl: (EMBEDDED_APPS_SCRIPT_URL || localStorage.getItem(STORAGE_KEY_SCRIPT_URL) || '').trim(),
+      categoryFilter: 'ALL', // 'ALL' | 'FT' | 'FS' | 'TR'
+      locationFilter: 'ALL',
+      dateFilter: '2026-12-15',
+      selectedUnitId: 'rec-ft2510',
+      activeStage: 'AFTER' // 'AFTER' | 'BEFORE'
+    };
+
+    const charts = {
+      isoTrend: null,
+      waterSat: null
+    };
+
+    function loadInitialRecords() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_RECORDS);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return parsed.map((r) => ({
+              ...r,
+              category: normalizeUnitCategory(r.category, r.unitCode),
+              port: normalizePortCategory(r.port)
+            }));
+          }
+        }
+      } catch (err) {
+        console.warn('Gagal memuat penyimpanan lokal:', err);
+      }
+      return JSON.parse(JSON.stringify(initialRecords));
+    }
+
+    function persistLocalRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(state.records));
+      } catch (err) {
+        console.warn('Gagal menyimpan ke localStorage:', err);
+      }
+    }
+
     function calcCompliancePct(actual, target) {
       if (!actual || actual <= 0 || !target || target <= 0) return 0;
-      const raw = (target / actual) * 100;
-      return Math.min(120, Math.round(raw * 10) / 10);
+      return Math.round(((target / actual) * 100));
     }
 
     function computeRecordMetrics(rec) {
@@ -858,10 +722,11 @@
       document.querySelectorAll('.cat-btn').forEach((btn) => {
         const active = btn.dataset.category === cat;
         btn.className = active
-          ? 'cat-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-white text-slate-900 shadow-xs'
-          : 'cat-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+          ? 'cat-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-2xs'
+          : 'cat-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-700 hover:text-slate-900';
       });
-      handleFilterChange();
+      syncUnitDropdown();
+      renderAll();
     }
 
     function handleFilterChange() {
@@ -871,14 +736,43 @@
       renderAll();
     }
 
+    /**
+     * Mengisi dropdown "Pilih Nomor Unit Aktif" dengan mengelompokkan unit FT (sesuai lampiran PDF)
+     * dan unit FS agar operator mudah memilih unit FT yang diinginkan.
+     */
     function syncUnitDropdown() {
-      const filtered = getFilteredRecords();
       const select = document.getElementById('unitSelect');
+      const filtered = getFilteredRecords();
       const pool = filtered.length > 0 ? filtered : state.records;
 
-      select.innerHTML = pool
-        .map((r) => `<option value="${r.id}">${r.unitCode} (${r.category}) — ${r.location}</option>`)
-        .join('');
+      const ftUnits = pool.filter((r) => r.category === 'FT');
+      const fsUnits = pool.filter((r) => r.category === 'FS');
+      const trUnits = pool.filter((r) => r.category === 'TR');
+
+      let html = '';
+      if (ftUnits.length > 0) {
+        html += `<optgroup label="Fuel Truck">`;
+        html += ftUnits
+          .map((r) => `<option value="${r.id}">${r.unitCode}</option>`)
+          .join('');
+        html += `</optgroup>`;
+      }
+      if (fsUnits.length > 0) {
+        html += `<optgroup label="Fuel Storage">`;
+        html += fsUnits
+          .map((r) => `<option value="${r.id}">${r.unitCode}</option>`)
+          .join('');
+        html += `</optgroup>`;
+      }
+      if (trUnits.length > 0) {
+        html += `<optgroup label="Transportir">`;
+        html += trUnits
+          .map((r) => `<option value="${r.id}">${r.unitCode}</option>`)
+          .join('');
+        html += `</optgroup>`;
+      }
+
+      select.innerHTML = html;
 
       if (!pool.some((r) => r.id === state.selectedUnitId)) {
         state.selectedUnitId = pool[0].id;
@@ -895,15 +789,16 @@
       state.activeStage = stage;
       const btnAfter = document.getElementById('stageBtnAfter');
       const btnBefore = document.getElementById('stageBtnBefore');
+      const inactive = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-700 hover:text-slate-900';
 
       if (stage === 'AFTER') {
-        btnAfter.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-xs';
-        btnBefore.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        btnAfter.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-2xs';
+        btnBefore.className = inactive;
       } else {
-        btnBefore.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-amber-700 text-white shadow-xs';
-        btnAfter.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        btnBefore.className = 'py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-amber-700 text-white shadow-2xs';
+        btnAfter.className = inactive;
       }
-      renderHeroAndTelemetry();
+      renderAll();
     }
 
     function getSelectedRecord() {
@@ -920,135 +815,314 @@
       if (!Number.isNaN(t6) && t6 > 0) rec.target.iso6 = t6;
       if (!Number.isNaN(t14) && t14 > 0) rec.target.iso14 = t14;
 
+      persistLocalRecords();
       renderAll();
-      showToast(`Target ISO unit ${rec.unitCode} diperbarui ke ${rec.target.iso4}/${rec.target.iso6}/${rec.target.iso14}`, 'info');
+      showToast(`Target ISO unit ${rec.unitCode} diperbarui (${rec.target.iso4}/${rec.target.iso6}/${rec.target.iso14})`, 'info');
     }
 
-    function renderHeroAndTelemetry() {
+    function renderMonitorCards() {
       const rec = getSelectedRecord();
       const metrics = computeRecordMetrics(rec);
-      const isAfter = state.activeStage === 'AFTER';
-      const activeVals = isAfter ? rec.after : rec.before;
+      const isBefore = state.activeStage === 'BEFORE';
+      const activeVals = isBefore ? rec.before : rec.after;
+      const portCat = normalizePortCategory(rec.port);
 
-      // Header & Metadata
-      document.getElementById('selectedUnitBadge').textContent = rec.unitCode;
-      document.getElementById('selectedUnitCategoryBadge').textContent =
-        rec.category === 'FT' ? 'Fuel Truck (FT)' : 'Fuel Station (FS)';
-      document.getElementById('selectedUnitLocation').textContent = `${rec.location} • Port ${rec.port}`;
-      document.getElementById('activeStageLabel').textContent = isAfter ? 'After Filter' : 'Before Filter';
+      // Unit badges & header metadata
+      document.getElementById('unitCodeBadge').textContent = rec.unitCode;
+      document.getElementById('unitCategoryBadge').textContent = getCategoryLabel(rec.category);
+      document.getElementById('unitLocationPortText').textContent = `${rec.location} • Port ${portCat}`;
 
-      // Target inputs
       document.getElementById('targetIso4').value = rec.target.iso4;
       document.getElementById('targetIso6').value = rec.target.iso6;
       document.getElementById('targetIso14').value = rec.target.iso14;
 
-      // Hero ISO string
+      document.getElementById('activeStageHeadline').innerHTML = isBefore
+        ? `Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span class="text-amber-700 font-bold">Before Filter</span>`
+        : `Kode Kebersihan ISO 4406 (≥4 µm / ≥6 µm / ≥14 µm) — <span class="text-rose-600 font-bold">After Filter</span>`;
+
       document.getElementById('heroIsoCodeString').textContent =
         `${activeVals.iso4.toFixed(1)} / ${activeVals.iso6.toFixed(1)} / ${activeVals.iso14.toFixed(1)}`;
 
-      const compliancePill = document.getElementById('heroComplianceSummary');
-      const passAll =
-        rec.after.iso4 <= rec.target.iso4 &&
-        rec.after.iso6 <= rec.target.iso6 &&
-        rec.after.iso14 <= rec.target.iso14;
+      document.getElementById('heroCompliancePill').textContent =
+        `Ketercapaian ${isBefore ? 'Before' : 'After'} Filter: ${metrics.avg.toFixed(1)}%`;
 
-      compliancePill.className = passAll
-        ? 'mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200'
-        : 'mt-2 inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
+      const hasAbove =
+        activeVals.iso4 > rec.target.iso4 ||
+        activeVals.iso6 > rec.target.iso6 ||
+        activeVals.iso14 > rec.target.iso14;
 
-      compliancePill.innerHTML = `
-        <span>Ketercapaian After Filter: <strong>${metrics.avg.toFixed(1)}%</strong></span>
-        <span>•</span>
-        <span>${passAll ? 'Memenuhi Target ISO' : 'Ada Kanal di Atas Target'}</span>
-      `;
+      const statusPill = document.getElementById('heroStatusSummaryPill');
+      if (hasAbove) {
+        statusPill.className = 'px-2.5 py-1 rounded-md font-semibold bg-rose-50 text-rose-700 border border-rose-200';
+        statusPill.textContent = 'Ada Kanal di Atas Target';
+      } else {
+        statusPill.className = 'px-2.5 py-1 rounded-md font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        statusPill.textContent = 'Semua Kanal Memenuhi Target';
+      }
 
-      // Right metadata
       document.getElementById('metaFilterInfo').textContent = rec.filterInfo;
-      document.getElementById('metaFuelPass').textContent = rec.fuelPassFilter.toLocaleString('id-ID');
+      document.getElementById('metaFuelPassFilter').textContent =
+        Number(rec.fuelPassFilter || 0).toLocaleString('id-ID');
       document.getElementById('metaMeasureTime').textContent =
-        `${rec.date} • ${isAfter ? rec.timeAfter : rec.timeBefore}`;
+        `${rec.date} • ${isBefore ? rec.timeBefore : rec.timeAfter}`;
 
-      // 3 Particle Channels
-      const channels = [
-        { label: 'ISO ≥ 4 µm', actual: activeVals.iso4, target: rec.target.iso4, pct: metrics.c4 },
-        { label: 'ISO ≥ 6 µm', actual: activeVals.iso6, target: rec.target.iso6, pct: metrics.c6 },
-        { label: 'ISO ≥ 14 µm', actual: activeVals.iso14, target: rec.target.iso14, pct: metrics.c14 }
+      // 3 Sub-cards: ISO ≥ 4 µm, ISO ≥ 6 µm, ISO ≥ 14 µm
+      const chDefs = [
+        { title: 'ISO ≥ 4 µm', val: activeVals.iso4, target: rec.target.iso4, pct: metrics.c4 },
+        { title: 'ISO ≥ 6 µm', val: activeVals.iso6, target: rec.target.iso6, pct: metrics.c6 },
+        { title: 'ISO ≥ 14 µm', val: activeVals.iso14, target: rec.target.iso14, pct: metrics.c14 }
       ];
 
-      document.getElementById('channelCardsGrid').innerHTML = channels
-        .map((ch) => {
-          const delta = Math.round((ch.actual - ch.target) * 10) / 10;
-          const isClean = ch.actual <= ch.target;
-          const deltaText = delta > 0 ? `+${delta.toFixed(1)} di atas target` : `${delta.toFixed(1)} vs target`;
+      document.getElementById('channelCardsGrid').innerHTML = chDefs
+        .map((c) => {
+          const diff = Math.round((c.val - c.target) * 10) / 10;
+          const isAbove = diff > 0;
+          const diffLabel = isAbove
+            ? `+${diff.toFixed(1)} di atas target`
+            : `${diff.toFixed(1)} vs target`;
           return `
-            <div class="rounded-xl border ${isClean ? 'border-emerald-200 bg-emerald-50/35' : 'border-rose-200 bg-rose-50/35'} p-3.5">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-700">${ch.label}</span>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${isClean ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
-                  ${isClean ? 'PASS' : 'ABOVE'}
-                </span>
+            <div class="rounded-xl border ${
+              isAbove ? 'border-rose-200/90 bg-rose-50/35' : 'border-emerald-200/90 bg-emerald-50/35'
+            } p-3.5 flex flex-col justify-between">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-slate-700 tabular-nums">${c.title}</span>
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold ${
+                  isAbove ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'
+                }">${isAbove ? 'ABOVE' : 'PASS'}</span>
               </div>
-              <div class="mt-2 flex items-baseline justify-between">
-                <span class="text-2xl font-extrabold text-slate-900 tabular-nums">${ch.actual.toFixed(1)}</span>
-                <span class="text-xs font-semibold text-slate-600 tabular-nums">Target ${ch.target}</span>
+              <div class="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">${c.val.toFixed(1)}</div>
+              <div class="mt-2 pt-2 border-t border-slate-200/60 flex items-center justify-between text-[11px] tabular-nums">
+                <span class="${isAbove ? 'text-rose-700 font-semibold' : 'text-emerald-700 font-semibold'}">${diffLabel}</span>
+                <span class="text-slate-500">Target ${c.target}</span>
               </div>
-              <div class="mt-1.5 flex items-center justify-between text-[11px] text-slate-600 tabular-nums">
-                <span>${deltaText}</span>
-                <span class="font-bold text-slate-800">${ch.pct.toFixed(0)}%</span>
-              </div>
+              <div class="text-right text-xs font-bold text-slate-800 tabular-nums mt-0.5">${c.pct}%</div>
             </div>
           `;
         })
         .join('');
 
-      // Before vs After comparison strip
-      const pairs = [
-        { name: 'Kode ISO 4 (µm)', b: rec.before.iso4, a: rec.after.iso4 },
-        { name: 'Kode ISO 6 (µm)', b: rec.before.iso6, a: rec.after.iso6 },
-        { name: 'Kode ISO 14 (µm)', b: rec.before.iso14, a: rec.after.iso14 }
+      // Perbandingan Performa Filter — Before vs After
+      const deltas = [
+        {
+          label: 'Kode ISO 4 (µm)',
+          b: rec.before.iso4,
+          a: rec.after.iso4,
+          delta: Math.round((rec.after.iso4 - rec.before.iso4) * 10) / 10
+        },
+        {
+          label: 'Kode ISO 6 (µm)',
+          b: rec.before.iso6,
+          a: rec.after.iso6,
+          delta: Math.round((rec.after.iso6 - rec.before.iso6) * 10) / 10
+        },
+        {
+          label: 'Kode ISO 14 (µm)',
+          b: rec.before.iso14,
+          a: rec.after.iso14,
+          delta: Math.round((rec.after.iso14 - rec.before.iso14) * 10) / 10
+        }
       ];
 
-      document.getElementById('beforeAfterComparisonGrid').innerHTML = pairs
-        .map((p) => {
-          const diff = Math.round((p.a - p.b) * 10) / 10;
-          const improved = diff < 0;
+      const anyReduction = deltas.some((d) => d.delta < 0);
+      const trendBadge = document.getElementById('filterTrendBadge');
+      trendBadge.className = anyReduction
+        ? 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800'
+        : 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+      trendBadge.textContent = anyReduction ? 'Penurunan Kode Partikel Aktif' : 'Pantau Elemen Filter';
+
+      document.getElementById('beforeAfterDeltaGrid').innerHTML = deltas
+        .map((d) => {
+          const reduced = d.delta < 0;
+          const sign = d.delta > 0 ? `+${d.delta.toFixed(1)}` : d.delta.toFixed(1);
           return `
-            <div class="bg-white rounded-xl border border-slate-200 p-3 flex items-center justify-between">
+            <div class="rounded-lg bg-white border border-slate-200/80 px-3 py-2 flex items-center justify-between gap-2 tabular-nums">
               <div>
-                <div class="text-[11px] font-semibold text-slate-500">${p.name}</div>
-                <div class="text-sm font-bold text-slate-800 tabular-nums mt-0.5">
-                  <span class="text-amber-700">${p.b.toFixed(1)}</span>
+                <div class="text-[11px] font-medium text-slate-500">${d.label}</div>
+                <div class="text-xs font-bold mt-0.5">
+                  <span class="text-amber-700">${d.b.toFixed(1)}</span>
                   <span class="text-slate-400 mx-1">→</span>
-                  <span class="text-emerald-700">${p.a.toFixed(1)}</span>
+                  <span class="text-emerald-700">${d.a.toFixed(1)}</span>
                 </div>
               </div>
-              <span class="text-xs font-bold px-2 py-1 rounded-lg tabular-nums ${
-                improved ? 'bg-emerald-50 text-emerald-700' : diff === 0 ? 'bg-slate-100 text-slate-600' : 'bg-amber-50 text-amber-700'
-              }">
-                ${diff > 0 ? `+${diff.toFixed(1)}` : diff.toFixed(1)}
-              </span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-extrabold ${
+                reduced ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'
+              }">${sign}</span>
             </div>
           `;
         })
         .join('');
 
-      // Water saturation & telemetry KPIs
-      const satVal = isAfter ? rec.after.sat : rec.before.sat;
-      document.getElementById('kpiWaterSatMain').textContent = `${satVal.toFixed(2)}%`;
-      document.getElementById('kpiWaterSatSub').textContent =
+      // Right Column Cards
+      const satDisplay = isBefore ? rec.before.sat : rec.after.sat;
+      document.getElementById('waterSatHeroValue').textContent = `${satDisplay.toFixed(2)}%`;
+      document.getElementById('waterSatBeforeAfterText').textContent =
         `Before: ${rec.before.sat.toFixed(2)}% → After: ${rec.after.sat.toFixed(2)}%`;
-      document.getElementById('waterSatProgressBar').style.width = `${Math.min(100, Math.max(2, satVal))}%`;
+      document.getElementById('waterSatProgressBar').style.width =
+        `${Math.min(100, Math.max(4, satDisplay))}%`;
 
-      document.getElementById('kpiTempValue').textContent = `${rec.tempC.toFixed(1)} °C`;
-      document.getElementById('kpiFlowRange').textContent = rec.startFlow.toLocaleString('id-ID');
-      document.getElementById('kpiFlowTestEnd').textContent = `→ ${rec.flowTest.toLocaleString('id-ID')}`;
-      document.getElementById('kpiAvgCompliance').textContent = `${metrics.avg.toFixed(1)}%`;
-      document.getElementById('kpiFleetSummaryCount').textContent = `Dari ${state.records.length} data tersimpan`;
-      document.getElementById('kpiOperatorNote').textContent = `Catatan (${rec.unitCode}): ${rec.note}`;
+      document.getElementById('startFlowHeroValue').textContent =
+        Number(rec.startFlow || 0).toLocaleString('id-ID');
+      document.getElementById('endFlowHeroValue').textContent =
+        `→ ${Number(rec.flowTest || 0).toLocaleString('id-ID')}`;
+
+      document.getElementById('avgComplianceHero').textContent = `${metrics.avg.toFixed(1)}%`;
+      document.getElementById('avgComplianceCountText').textContent =
+        `Dari ${state.records.length} data tersimpan`;
+      document.getElementById('unitNoteBanner').textContent =
+        `Catatan (${rec.unitCode}): ${rec.note}`;
+    }
+
+    function renderCharts() {
+      const filtered = getFilteredRecords();
+      const pool = filtered.length > 0 ? filtered : state.records;
+      const selectedRec = getSelectedRecord();
+
+      const labels = pool.map((r) => r.unitCode);
+      const iso4After = pool.map((r) => r.after.iso4);
+      const iso6After = pool.map((r) => r.after.iso6);
+      const iso14After = pool.map((r) => r.after.iso14);
+      const iso4Before = pool.map((r) => r.before.iso4);
+      const iso6Before = pool.map((r) => r.before.iso6);
+      const iso14Before = pool.map((r) => r.before.iso14);
+
+      const targetLinePlugin = {
+        id: 'isoTargetDashedLine',
+        afterDatasetsDraw(chart) {
+          const { ctx, chartArea, scales } = chart;
+          if (!chartArea || !scales.y) return;
+          const targetVal = selectedRec.target.iso4;
+          const yPos = scales.y.getPixelForValue(targetVal);
+          if (yPos < chartArea.top || yPos > chartArea.bottom) return;
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([5, 5]);
+          ctx.strokeStyle = '#ef4444';
+          ctx.lineWidth = 1.2;
+          ctx.moveTo(chartArea.left, yPos);
+          ctx.lineTo(chartArea.right, yPos);
+          ctx.stroke();
+          ctx.restore();
+        }
+      };
+
+      const trendCtx = document.getElementById('isoTrendChart').getContext('2d');
+      if (charts.isoTrend) charts.isoTrend.destroy();
+      charts.isoTrend = new Chart(trendCtx, {
+        type: 'line',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'ISO 4 After (Solid)',
+              data: iso4After,
+              borderColor: '#e11d48',
+              backgroundColor: '#e11d48',
+              borderWidth: 2.2,
+              tension: 0.3,
+              pointRadius: 3.5
+            },
+            {
+              label: 'ISO 4 Before (Putus)',
+              data: iso4Before,
+              borderColor: '#fda4af',
+              backgroundColor: '#fda4af',
+              borderWidth: 1.6,
+              borderDash: [4, 4],
+              tension: 0.3,
+              pointRadius: 2.5
+            },
+            {
+              label: 'ISO 6 After (Solid)',
+              data: iso6After,
+              borderColor: '#10b981',
+              backgroundColor: '#10b981',
+              borderWidth: 2.2,
+              tension: 0.3,
+              pointRadius: 3.5
+            },
+            {
+              label: 'ISO 6 Before (Putus)',
+              data: iso6Before,
+              borderColor: '#6ee7b7',
+              backgroundColor: '#6ee7b7',
+              borderWidth: 1.6,
+              borderDash: [4, 4],
+              tension: 0.3,
+              pointRadius: 2.5
+            },
+            {
+              label: 'ISO 14 After (Solid)',
+              data: iso14After,
+              borderColor: '#4338ca',
+              backgroundColor: '#4338ca',
+              borderWidth: 2.2,
+              tension: 0.3,
+              pointRadius: 3.5
+            },
+            {
+              label: 'ISO 14 Before (Putus)',
+              data: iso14Before,
+              borderColor: '#a5b4fc',
+              backgroundColor: '#a5b4fc',
+              borderWidth: 1.6,
+              borderDash: [4, 4],
+              tension: 0.3,
+              pointRadius: 2.5
+            }
+          ]
+        },
+        plugins: [targetLinePlugin],
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+          },
+          scales: {
+            x: { ticks: { font: { size: 10 } }, grid: { display: false } },
+            y: { suggestedMin: 10, suggestedMax: 25, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      const satCtx = document.getElementById('waterSatBarChart').getContext('2d');
+      if (charts.waterSat) charts.waterSat.destroy();
+      charts.waterSat = new Chart(satCtx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Water Sat Before (%)',
+              data: pool.map((r) => r.before.sat),
+              backgroundColor: '#f59e0b',
+              borderRadius: 4
+            },
+            {
+              label: 'Water Sat After (%)',
+              data: pool.map((r) => r.after.sat),
+              backgroundColor: '#38bdf8',
+              borderRadius: 4
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+          },
+          scales: {
+            x: { ticks: { font: { size: 10 } }, grid: { display: false } },
+            y: { beginAtZero: true, suggestedMax: 48, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
     }
 
     function renderSummaryTable() {
-      const search = (document.getElementById('searchUnitInput').value || '').trim().toLowerCase();
+      const search = (document.getElementById('searchUnitInput')?.value || '').trim().toLowerCase();
       const rows = getFilteredRecords().filter((r) => {
         if (!search) return true;
         return (
@@ -1066,7 +1140,7 @@
         tbody.innerHTML = `
           <tr>
             <td colspan="21" class="px-4 py-8 text-center text-slate-500">
-              Tidak ada data monitoring yang cocok dengan filter saat ini.
+              Tidak ada data yang sesuai dengan filter saat ini.
             </td>
           </tr>
         `;
@@ -1080,229 +1154,403 @@
           const isSelected = r.id === state.selectedUnitId;
           return `
             <tr onclick="selectRowUnit('${r.id}')" class="cursor-pointer transition ${
-              isSelected ? 'bg-red-50/50' : 'hover:bg-slate-50'
+              isSelected ? 'bg-rose-50/50' : 'hover:bg-slate-50'
             }">
-              <td class="px-3 py-2.5 font-bold text-slate-900 border-r border-slate-200 sticky left-0 ${
-                isSelected ? 'bg-red-50' : 'bg-white'
-              } z-10 whitespace-nowrap">
-                ${r.unitCode}
-              </td>
-              <td class="px-2.5 py-2.5 text-center border-r border-slate-200">
-                <span class="px-1.5 py-0.5 rounded text-[11px] font-bold ${
+              <td class="px-3 py-2 font-extrabold text-slate-900 border-r border-slate-200 sticky left-0 ${
+                isSelected ? 'bg-rose-50 text-rose-900' : 'bg-white'
+              } z-10 whitespace-nowrap">${r.unitCode}</td>
+              <td class="px-2.5 py-2 text-center border-r border-slate-200">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold ${
                   r.category === 'FT' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800'
                 }">${r.category}</span>
               </td>
-              <td class="px-3 py-2.5 text-slate-700 border-r border-slate-200 whitespace-nowrap">${r.location} (${r.port})</td>
-              <td class="px-3 py-2.5 text-slate-700 border-r border-slate-200 whitespace-nowrap">${r.filterInfo}</td>
-              <td class="px-2.5 py-2.5 text-center text-slate-600 border-r border-slate-200 whitespace-nowrap">${r.date}</td>
-
-              <!-- Before -->
-              <td class="px-2 py-2.5 text-center text-amber-900 bg-amber-50/25 border-r border-slate-200">${r.before.iso4.toFixed(1)}</td>
-              <td class="px-2 py-2.5 text-center text-amber-900 bg-amber-50/25 border-r border-slate-200">${r.before.iso6.toFixed(1)}</td>
-              <td class="px-2 py-2.5 text-center text-amber-900 bg-amber-50/25 border-r border-slate-200">${r.before.iso14.toFixed(1)}</td>
-
-              <!-- After -->
-              <td class="px-2 py-2.5 text-center font-semibold text-emerald-900 bg-emerald-50/25 border-r border-slate-200">${r.after.iso4.toFixed(1)}</td>
-              <td class="px-2 py-2.5 text-center font-semibold text-emerald-900 bg-emerald-50/25 border-r border-slate-200">${r.after.iso6.toFixed(1)}</td>
-              <td class="px-2 py-2.5 text-center font-semibold text-emerald-900 bg-emerald-50/25 border-r border-slate-200">${r.after.iso14.toFixed(1)}</td>
-
-              <!-- Target -->
-              <td class="px-2 py-2.5 text-center text-slate-600 border-r border-slate-200">${r.target.iso4}</td>
-              <td class="px-2 py-2.5 text-center text-slate-600 border-r border-slate-200">${r.target.iso6}</td>
-              <td class="px-2 py-2.5 text-center text-slate-600 border-r border-slate-200">${r.target.iso14}</td>
-
-              <!-- Ketercapaian -->
-              <td class="px-2 py-2.5 text-center text-slate-700 bg-blue-50/20 border-r border-slate-200">${m.c4.toFixed(0)}%</td>
-              <td class="px-2 py-2.5 text-center text-slate-700 bg-blue-50/20 border-r border-slate-200">${m.c6.toFixed(0)}%</td>
-              <td class="px-2 py-2.5 text-center text-slate-700 bg-blue-50/20 border-r border-slate-200">${m.c14.toFixed(0)}%</td>
-              <td class="px-2 py-2.5 text-center font-bold text-blue-950 bg-blue-50/40 border-r border-slate-200">${m.avg.toFixed(1)}%</td>
-
-              <!-- Water Sat -->
-              <td class="px-2 py-2.5 text-center text-sky-900 bg-sky-50/20 border-r border-slate-200">${r.before.sat.toFixed(2)}</td>
-              <td class="px-2 py-2.5 text-center font-semibold text-sky-900 bg-sky-50/20 border-r border-slate-200">${r.after.sat.toFixed(2)}</td>
-
-              <td class="px-3 py-2.5 text-slate-600 whitespace-nowrap">${r.note}</td>
+              <td class="px-3 py-2 text-slate-700 border-r border-slate-200 whitespace-nowrap">${r.location} (${r.port})</td>
+              <td class="px-3 py-2 text-slate-700 border-r border-slate-200 whitespace-nowrap">${r.filterInfo}</td>
+              <td class="px-2.5 py-2 text-center text-slate-600 border-r border-slate-200 whitespace-nowrap">${r.date}</td>
+              <td class="px-2 py-2 text-center text-amber-900 bg-amber-50/25 border-r border-slate-200">${r.before.iso4.toFixed(1)}</td>
+              <td class="px-2 py-2 text-center text-amber-900 bg-amber-50/25 border-r border-slate-200">${r.before.iso6.toFixed(1)}</td>
+              <td class="px-2 py-2 text-center text-amber-900 bg-amber-50/25 border-r border-slate-200">${r.before.iso14.toFixed(1)}</td>
+              <td class="px-2 py-2 text-center font-bold text-emerald-900 bg-emerald-50/30 border-r border-slate-200">${r.after.iso4.toFixed(1)}</td>
+              <td class="px-2 py-2 text-center font-bold text-emerald-900 bg-emerald-50/30 border-r border-slate-200">${r.after.iso6.toFixed(1)}</td>
+              <td class="px-2 py-2 text-center font-bold text-emerald-900 bg-emerald-50/30 border-r border-slate-200">${r.after.iso14.toFixed(1)}</td>
+              <td class="px-2 py-2 text-center text-slate-600 border-r border-slate-200">${r.target.iso4}</td>
+              <td class="px-2 py-2 text-center text-slate-600 border-r border-slate-200">${r.target.iso6}</td>
+              <td class="px-2 py-2 text-center text-slate-600 border-r border-slate-200">${r.target.iso14}</td>
+              <td class="px-2 py-2 text-center text-slate-700 bg-blue-50/20 border-r border-slate-200">${m.c4}%</td>
+              <td class="px-2 py-2 text-center text-slate-700 bg-blue-50/20 border-r border-slate-200">${m.c6}%</td>
+              <td class="px-2 py-2 text-center text-slate-700 bg-blue-50/20 border-r border-slate-200">${m.c14}%</td>
+              <td class="px-2 py-2 text-center font-extrabold text-blue-900 bg-blue-50/40 border-r border-slate-200">${m.avg.toFixed(1)}%</td>
+              <td class="px-2 py-2 text-center text-sky-900 bg-sky-50/20 border-r border-slate-200">${r.before.sat.toFixed(2)}</td>
+              <td class="px-2 py-2 text-center font-bold text-sky-950 bg-sky-50/30 border-r border-slate-200">${r.after.sat.toFixed(2)}</td>
+              <td class="px-3 py-2 text-slate-600 whitespace-nowrap">${r.note}</td>
             </tr>
           `;
         })
         .join('');
 
-      // Compute average row (matching "AVERAGE FUEL CLEANLINNES" row in Excel/PDF)
       const count = rows.length;
       const avgOf = (fn) => rows.reduce((acc, item) => acc + fn(item), 0) / count;
 
-      const avgB4 = avgOf((r) => r.before.iso4);
-      const avgB6 = avgOf((r) => r.before.iso6);
-      const avgB14 = avgOf((r) => r.before.iso14);
-      const avgA4 = avgOf((r) => r.after.iso4);
-      const avgA6 = avgOf((r) => r.after.iso6);
-      const avgA14 = avgOf((r) => r.after.iso14);
-      const avgT4 = avgOf((r) => r.target.iso4);
-      const avgT6 = avgOf((r) => r.target.iso6);
-      const avgT14 = avgOf((r) => r.target.iso14);
-      const avgC4 = avgOf((r) => computeRecordMetrics(r).c4);
-      const avgC6 = avgOf((r) => computeRecordMetrics(r).c6);
-      const avgC14 = avgOf((r) => computeRecordMetrics(r).c14);
-      const avgOverall = avgOf((r) => computeRecordMetrics(r).avg);
-      const avgSatB = avgOf((r) => r.before.sat);
-      const avgSatA = avgOf((r) => r.after.sat);
-
       tfoot.innerHTML = `
         <tr>
-          <td colspan="5" class="px-3 py-2.5 text-left border-r border-slate-200 sticky left-0 bg-slate-100 z-10">
+          <td colspan="5" class="px-3 py-2.5 text-left border-r border-slate-200 sticky left-0 bg-slate-100 z-10 uppercase">
             RATA-RATA (${count} UNIT)
           </td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgB4.toFixed(1)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgB6.toFixed(1)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgB14.toFixed(1)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200 text-emerald-800">${avgA4.toFixed(1)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200 text-emerald-800">${avgA6.toFixed(1)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200 text-emerald-800">${avgA14.toFixed(1)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgT4.toFixed(1)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgT6.toFixed(1)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgT14.toFixed(1)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgC4.toFixed(0)}%</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgC6.toFixed(0)}%</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgC14.toFixed(0)}%</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200 text-blue-900">${avgOverall.toFixed(1)}%</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgSatB.toFixed(2)}</td>
-          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgSatA.toFixed(2)}</td>
-          <td class="px-3 py-2.5 text-slate-600">Rekap otomatis</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgOf((r) => r.before.iso4).toFixed(1)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgOf((r) => r.before.iso6).toFixed(1)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgOf((r) => r.before.iso14).toFixed(1)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200 text-emerald-800">${avgOf((r) => r.after.iso4).toFixed(1)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200 text-emerald-800">${avgOf((r) => r.after.iso6).toFixed(1)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200 text-emerald-800">${avgOf((r) => r.after.iso14).toFixed(1)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgOf((r) => r.target.iso4).toFixed(1)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgOf((r) => r.target.iso6).toFixed(1)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgOf((r) => r.target.iso14).toFixed(1)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${Math.round(avgOf((r) => computeRecordMetrics(r).c4))}%</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${Math.round(avgOf((r) => computeRecordMetrics(r).c6))}%</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${Math.round(avgOf((r) => computeRecordMetrics(r).c14))}%</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200 text-blue-900">${avgOf((r) => computeRecordMetrics(r).avg).toFixed(1)}%</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgOf((r) => r.before.sat).toFixed(2)}</td>
+          <td class="px-2 py-2.5 text-center border-r border-slate-200">${avgOf((r) => r.after.sat).toFixed(2)}</td>
+          <td class="px-3 py-2.5 text-slate-600">Rekap otomatis sesuai filter</td>
         </tr>
       `;
     }
 
     function selectRowUnit(id) {
       state.selectedUnitId = id;
-      document.getElementById('unitSelect').value = id;
+      const exists = Array.from(document.getElementById('unitSelect').options).some((o) => o.value === id);
+      if (!exists) {
+        state.categoryFilter = 'ALL';
+        state.locationFilter = 'ALL';
+        state.dateFilter = 'ALL';
+        document.querySelectorAll('.cat-btn').forEach((btn) => {
+          const active = btn.dataset.category === 'ALL';
+          btn.className = active
+            ? 'cat-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer bg-slate-900 text-white shadow-2xs'
+            : 'cat-btn py-1.5 px-2 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-700 hover:text-slate-900';
+        });
+        document.getElementById('locationFilter').value = 'ALL';
+        document.getElementById('dateFilter').value = 'ALL';
+        syncUnitDropdown();
+      }
       renderAll();
     }
 
-    function renderCharts() {
-      const filtered = getFilteredRecords();
-      const chartData = filtered.length > 0 ? filtered : state.records;
-      const labels = chartData.map((r) => r.unitCode);
-      const selectedRec = getSelectedRecord();
-
-      const isoCtx = document.getElementById('isoTrendChart').getContext('2d');
-      if (isoChartInstance) isoChartInstance.destroy();
-
-      isoChartInstance = new Chart(isoCtx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'ISO 4 (After)',
-              data: chartData.map((r) => r.after.iso4),
-              borderColor: '#DC2626',
-              backgroundColor: 'rgba(220, 38, 38, 0.12)',
-              tension: 0.25,
-              borderWidth: 2.2,
-              pointRadius: 3.5
-            },
-            {
-              label: 'ISO 6 (After)',
-              data: chartData.map((r) => r.after.iso6),
-              borderColor: '#10B981',
-              backgroundColor: 'rgba(16, 185, 129, 0.12)',
-              tension: 0.25,
-              borderWidth: 2.2,
-              pointRadius: 3.5
-            },
-            {
-              label: 'ISO 14 (After)',
-              data: chartData.map((r) => r.after.iso14),
-              borderColor: '#4F46E5',
-              backgroundColor: 'rgba(79, 70, 229, 0.12)',
-              tension: 0.25,
-              borderWidth: 2.2,
-              pointRadius: 3.5
-            },
-            {
-              label: `Target ISO 4 (${selectedRec.target.iso4})`,
-              data: chartData.map(() => selectedRec.target.iso4),
-              borderColor: '#F87171',
-              borderDash: [5, 5],
-              borderWidth: 1.5,
-              pointRadius: 0,
-              fill: false
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
-          },
-          scales: {
-            y: {
-              suggestedMin: 8,
-              suggestedMax: 26,
-              title: { display: true, text: 'Kode ISO 4406', font: { size: 11 } }
-            }
-          }
-        }
-      });
-
-      const satCtx = document.getElementById('waterSatChart').getContext('2d');
-      if (waterChartInstance) waterChartInstance.destroy();
-
-      waterChartInstance = new Chart(satCtx, {
-        type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'Water Sat Before (%)',
-              data: chartData.map((r) => r.before.sat),
-              backgroundColor: 'rgba(245, 158, 11, 0.78)',
-              borderRadius: 6
-            },
-            {
-              label: 'Water Sat After (%)',
-              data: chartData.map((r) => r.after.sat),
-              backgroundColor: 'rgba(14, 165, 233, 0.85)',
-              borderRadius: 6
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
-          },
-          scales: {
-            y: {
-              beginAtZero: true,
-              suggestedMax: 50,
-              title: { display: true, text: 'Saturasi Air (%)', font: { size: 11 } }
-            }
-          }
-        }
-      });
-    }
-
     function renderAll() {
-      renderHeroAndTelemetry();
-      renderSummaryTable();
+      renderMonitorCards();
       renderCharts();
+      renderSummaryTable();
     }
 
-    /**
-     * Modal helpers for logging a new Before/After reading
-     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const styles = {
+        success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+        warn: 'bg-amber-900 text-amber-50 border-amber-700',
+        info: 'bg-slate-900 text-slate-50 border-slate-700'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-semibold shadow-lg transition-opacity duration-300 ${
+        styles[type] || styles.info
+      }`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => {
+          toast.remove();
+        }, 300);
+      }, 3200);
+    }
+
+    // Mengisi dropdown Nomor Unit pada form input baru dari katalog default, data aktif & Google Sheets
+    function populateFormUnitDropdown(preferredUnitCode) {
+      const select = document.getElementById('formUnitCode');
+      if (!select) return;
+
+      const unitMap = new Map();
+      DEFAULT_UNIT_CATALOG.forEach((u) => {
+        const code = String(u.unitCode || '').trim().toUpperCase();
+        if (!code) return;
+        unitMap.set(code, {
+          unitCode: code,
+          category: normalizeUnitCategory(u.category, code),
+          location: u.location || 'SPBI PPA',
+          port: normalizePortCategory(u.port),
+          filterInfo: u.filterInfo || 'SWI • 10 µm'
+        });
+      });
+
+      state.records.forEach((r) => {
+        const code = String(r.unitCode || '').trim().toUpperCase();
+        if (!code) return;
+        unitMap.set(code, {
+          unitCode: code,
+          category: normalizeUnitCategory(r.category, code),
+          location: r.location || 'SPBI PPA',
+          port: normalizePortCategory(r.port),
+          filterInfo: r.filterInfo || 'SWI • 10 µm'
+        });
+      });
+
+      const units = Array.from(unitMap.values());
+      const ftList = units.filter((u) => u.category === 'FT');
+      const fsList = units.filter((u) => u.category === 'FS');
+      const trList = units.filter((u) => u.category === 'TR');
+
+      let optionsHtml = '';
+      if (ftList.length > 0) {
+        optionsHtml += `<optgroup label="Fuel Truck">`;
+        optionsHtml += ftList
+          .map((u) => `<option value="${u.unitCode}">${u.unitCode}</option>`)
+          .join('');
+        optionsHtml += `</optgroup>`;
+      }
+      if (fsList.length > 0) {
+        optionsHtml += `<optgroup label="Fuel Storage">`;
+        optionsHtml += fsList
+          .map((u) => `<option value="${u.unitCode}">${u.unitCode}</option>`)
+          .join('');
+        optionsHtml += `</optgroup>`;
+      }
+      if (trList.length > 0) {
+        optionsHtml += `<optgroup label="Transportir">`;
+        optionsHtml += trList
+          .map((u) => `<option value="${u.unitCode}">${u.unitCode}</option>`)
+          .join('');
+        optionsHtml += `</optgroup>`;
+      }
+
+      select.innerHTML = optionsHtml;
+
+      const targetCode = String(preferredUnitCode || '').trim().toUpperCase();
+      if (targetCode && unitMap.has(targetCode)) {
+        select.value = targetCode;
+      } else if (units.length > 0) {
+        select.value = units[0].unitCode;
+      }
+
+      handleFormUnitSelectChange();
+    }
+
+    function handleFormUnitSelectChange() {
+      const select = document.getElementById('formUnitCode');
+      if (!select) return;
+      const chosenCode = select.value;
+      const foundRecord = state.records.find(
+        (r) => String(r.unitCode || '').trim().toUpperCase() === chosenCode
+      );
+      const foundCatalog = DEFAULT_UNIT_CATALOG.find(
+        (u) => String(u.unitCode || '').trim().toUpperCase() === chosenCode
+      );
+      const found = foundRecord || foundCatalog;
+      if (found) {
+        document.getElementById('formCategory').value = normalizeUnitCategory(found.category, chosenCode);
+        document.getElementById('formLocation').value = found.location || 'SPBI PPA';
+        document.getElementById('formFilterInfo').value = found.filterInfo || 'SWI • 10 µm';
+        document.getElementById('formPort').value = normalizePortCategory(found.port);
+      }
+    }
+
+    // Google Sheets & Modal helpers
+    function recordToSheetRow(rec) {
+      const m = computeRecordMetrics(rec);
+      const filterParts = String(rec.filterInfo || '').split('•').map((s) => s.trim());
+      const filterMerk = filterParts[0] || rec.filterInfo || 'SWI';
+      const filterSizeUm = (filterParts[1] || '10').replace(/[^\d.]/g, '') || '10';
+      return {
+        id: rec.id,
+        tanggal: rec.date,
+        waktu: state.activeStage === 'BEFORE' ? rec.timeBefore : rec.timeAfter,
+        kategori: normalizeUnitCategory(rec.category, rec.unitCode),
+        no_unit: rec.unitCode,
+        lokasi_spbi: rec.location,
+        sample_port: normalizePortCategory(rec.port),
+        filter_merk: filterMerk,
+        filter_type: rec.filterType || 'Cartridge',
+        filter_size_um: Number(filterSizeUm),
+        start_flow: Number(rec.startFlow || 0),
+        fuel_pass_test: Number(rec.flowTest || 0),
+        fuel_pass_filter: Number(rec.fuelPassFilter || 0),
+        before_iso_4: Number(rec.before.iso4),
+        before_iso_6: Number(rec.before.iso6),
+        before_iso_14: Number(rec.before.iso14),
+        after_iso_4: Number(rec.after.iso4),
+        after_iso_6: Number(rec.after.iso6),
+        after_iso_14: Number(rec.after.iso14),
+        target_iso_4: Number(rec.target.iso4),
+        target_iso_6: Number(rec.target.iso6),
+        target_iso_14: Number(rec.target.iso14),
+        ach_iso_4: m.c4,
+        ach_iso_6: m.c6,
+        ach_iso_14: m.c14,
+        ach_avg: m.avg,
+        water_sat_before: Number(rec.before.sat),
+        water_sat_after: Number(rec.after.sat),
+        note: rec.note || ''
+      };
+    }
+
+    function sheetRowToRecord(row, idx) {
+      const rawDate = row.tanggal instanceof Date
+        ? row.tanggal.toISOString().slice(0, 10)
+        : String(row.tanggal || '2026-12-15').slice(0, 10);
+      const unitCode = String(row.no_unit || `FT-${idx + 1}`).trim().toUpperCase();
+      const cat = normalizeUnitCategory(row.kategori, unitCode);
+      const merk = String(row.filter_merk || 'SWI').trim();
+      const size = String(row.filter_size_um || '10').trim();
+      return {
+        id: String(row.id || `sheet-${idx}-${Date.now()}`),
+        unitCode,
+        category: cat,
+        location: String(row.lokasi_spbi || 'SPBI PPA').trim(),
+        port: normalizePortCategory(row.sample_port),
+        filterInfo: size ? `${merk} • ${size} µm` : merk,
+        filterType: String(row.filter_type || (cat === 'FS' ? 'Coalescer' : 'Cartridge')).trim(),
+        date: rawDate,
+        timeBefore: String(row.waktu || '08:00').trim(),
+        timeAfter: String(row.waktu || '08:05').trim(),
+        startFlow: Number(row.start_flow || 0),
+        flowTest: Number(row.fuel_pass_test || 0),
+        fuelPassFilter: Number(row.fuel_pass_filter || 0),
+        before: {
+          iso4: Number(row.before_iso_4 || 20),
+          iso6: Number(row.before_iso_6 || 18),
+          iso14: Number(row.before_iso_14 || 16),
+          sat: Number(row.water_sat_before || 25)
+        },
+        after: {
+          iso4: Number(row.after_iso_4 || 18),
+          iso6: Number(row.after_iso_6 || 16),
+          iso14: Number(row.after_iso_14 || 13),
+          sat: Number(row.water_sat_after || 25)
+        },
+        target: {
+          iso4: Number(row.target_iso_4 || 18),
+          iso6: Number(row.target_iso_6 || 16),
+          iso14: Number(row.target_iso_14 || 13)
+        },
+        note: String(row.note || 'Data dari Google Sheets')
+      };
+    }
+
+    function saveAppsScriptUrl() {
+      const inputEl = document.getElementById('appsScriptUrlInput');
+      state.appsScriptUrl = (EMBEDDED_APPS_SCRIPT_URL || (inputEl ? inputEl.value : '') || '').trim();
+      if (state.appsScriptUrl) {
+        localStorage.setItem(STORAGE_KEY_SCRIPT_URL, state.appsScriptUrl);
+      }
+      updateSheetStatusUI();
+    }
+
+    function updateSheetStatusUI() {
+      const badge = document.getElementById('sheetConnectionBadge');
+      if (!badge) return;
+      if (state.appsScriptUrl) {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+        badge.textContent = 'URL Apps Script Terpasang';
+      } else {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700';
+        badge.textContent = 'Mode Fallback Lokal';
+      }
+    }
+
+    async function pullFromGoogleSheet() {
+      const inputEl = document.getElementById('appsScriptUrlInput');
+      const url = (EMBEDDED_APPS_SCRIPT_URL || (inputEl ? inputEl.value : '') || state.appsScriptUrl || '').trim();
+      if (!url) {
+        showToast('URL Google Apps Script Web App belum diatur di kode.', 'warn');
+        return;
+      }
+      state.appsScriptUrl = url;
+      localStorage.setItem(STORAGE_KEY_SCRIPT_URL, url);
+      updateSheetStatusUI();
+      try {
+        showToast('Menarik data dari Google Sheets...', 'info');
+        const res = await fetch(url, { method: 'GET' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const json = await res.json();
+        if (!json.ok || !Array.isArray(json.rows)) throw new Error(json.error || 'Respons tidak valid');
+        if (json.rows.length > 0) {
+          state.records = json.rows.map((r, i) => sheetRowToRecord(r, i));
+          persistLocalRecords();
+          syncUnitDropdown();
+          renderAll();
+          showToast(`Berhasil menarik ${state.records.length} baris dari Google Sheets.`, 'success');
+        } else {
+          showToast('Sheet Monitoring_Fuel kosong.', 'info');
+        }
+      } catch (err) {
+        showToast(`Gagal tarik dari Sheet (${err.message}). Memakai data lokal.`, 'warn');
+      }
+    }
+
+    async function pushRecordsToGoogleSheet(recordsToSend) {
+      if (!state.appsScriptUrl) return { sent: false };
+      try {
+        await fetch(state.appsScriptUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ records: recordsToSend.map(recordToSheetRow) })
+        });
+        return { sent: true };
+      } catch (err) {
+        return { sent: false };
+      }
+    }
+
+    async function pushFilteredToGoogleSheet() {
+      if (!state.appsScriptUrl) {
+        showToast('URL Apps Script belum diisi. Data tetap tersimpan lokal.', 'warn');
+        return;
+      }
+      const rows = getFilteredRecords();
+      if (rows.length === 0) return;
+      await pushRecordsToGoogleSheet(rows);
+      showToast(`Mengirim ${rows.length} baris data ke Google Sheets.`, 'success');
+    }
+
+    function copyAppsScriptCode() {
+      const codeEl = document.getElementById('appsScriptCodeBlock');
+      if (!codeEl) return;
+      const ta = document.createElement('textarea');
+      ta.value = codeEl.textContent;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Kode Google Apps Script berhasil disalin!', 'success');
+      } catch (err) {
+        showToast('Gagal menyalin otomatis, silakan salin manual.', 'warn');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function updateAutoFuelPassFilter() {
+      const startVal = Number(document.getElementById('formStartFlow')?.value || 0);
+      const flowTestVal = Number(document.getElementById('formFlowTest')?.value || 0);
+      const passEl = document.getElementById('formFuelPassFilter');
+      if (passEl) {
+        passEl.value = Math.max(0, flowTestVal - startVal);
+      }
+    }
+
     function openLogModal() {
       const rec = getSelectedRecord();
-      document.getElementById('formUnitCode').value = rec.unitCode;
-      document.getElementById('formCategory').value = rec.category;
+      populateFormUnitDropdown(rec.unitCode);
+      document.getElementById('formCategory').value = normalizeUnitCategory(rec.category, rec.unitCode);
       document.getElementById('formLocation').value = rec.location;
       document.getElementById('formFilterInfo').value = rec.filterInfo;
-      document.getElementById('formDate').value = '2026-12-16';
-      document.getElementById('formPort').value = rec.port;
+      document.getElementById('formDate').value = rec.date || '2026-12-15';
+      document.getElementById('formPort').value = normalizePortCategory(rec.port);
+      document.getElementById('formStartFlow').value = rec.startFlow || 5486420;
+      document.getElementById('formFlowTest').value = rec.flowTest || 6542890;
+      updateAutoFuelPassFilter();
       const modal = document.getElementById('logReadingModal');
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1314,14 +1562,17 @@
       modal.classList.remove('flex');
     }
 
-    function handleSaveReading(event) {
+    async function handleSaveReading(event) {
       event.preventDefault();
       const unitCode = document.getElementById('formUnitCode').value.trim().toUpperCase();
-      const category = document.getElementById('formCategory').value;
+      const category = normalizeUnitCategory(document.getElementById('formCategory').value, unitCode);
       const location = document.getElementById('formLocation').value;
       const filterInfo = document.getElementById('formFilterInfo').value.trim() || 'SWI • 10 µm';
       const date = document.getElementById('formDate').value;
-      const port = document.getElementById('formPort').value.trim() || 'GUN';
+      const port = normalizePortCategory(document.getElementById('formPort').value);
+      const startFlow = Number(document.getElementById('formStartFlow').value || 0);
+      const flowTest = Number(document.getElementById('formFlowTest').value || 0);
+      const fuelPassFilter = Math.max(0, flowTest - startFlow);
 
       const b4 = parseFloat(document.getElementById('formBefore4').value);
       const b6 = parseFloat(document.getElementById('formBefore6').value);
@@ -1332,8 +1583,7 @@
       const a6 = parseFloat(document.getElementById('formAfter6').value);
       const a14 = parseFloat(document.getElementById('formAfter14').value);
       const satA = parseFloat(document.getElementById('formSatAfter').value);
-      const tempC = parseFloat(document.getElementById('formTemp').value);
-      const note = document.getElementById('formNote').value.trim() || 'Pembacaan FCU1315 tersimpan otomatis';
+      const note = document.getElementById('formNote').value.trim() || `${location} • Flow test terukur`;
 
       const newId = `rec-${Date.now()}`;
       const newRecord = {
@@ -1343,13 +1593,13 @@
         location,
         port,
         filterInfo,
+        filterType: category === 'FS' ? 'Coalescer' : 'Cartridge',
         date,
-        timeBefore: '21:50',
-        timeAfter: '21:55',
-        startFlow: 8200000,
-        flowTest: 8450000,
-        fuelPassFilter: 250000,
-        tempC: Number.isNaN(tempC) ? 30.0 : tempC,
+        timeBefore: '21:00',
+        timeAfter: '21:05',
+        startFlow,
+        flowTest,
+        fuelPassFilter,
         before: { iso4: b4, iso6: b6, iso14: b14, sat: satB },
         after: { iso4: a4, iso6: a6, iso14: a14, sat: satA },
         target: { iso4: 18, iso6: 16, iso14: 13 },
@@ -1358,51 +1608,17 @@
 
       state.records.unshift(newRecord);
       state.selectedUnitId = newId;
+      persistLocalRecords();
       closeLogModal();
       syncUnitDropdown();
       renderAll();
-      showToast(`Data Before/After untuk unit ${unitCode} berhasil ditambahkan!`, 'success');
-    }
 
-    /**
-     * Simulate periodic FCU1315 telemetry updates on the selected unit
-     */
-    function toggleLivePolling() {
-      const btnLabel = document.getElementById('pollingBtnLabel');
-      const statusText = document.getElementById('deviceStatusText');
-      const pollingDot = document.getElementById('pollingDot');
-
-      if (state.pollingTimer) {
-        clearInterval(state.pollingTimer);
-        state.pollingTimer = null;
-        btnLabel.textContent = 'Simulasi Polling FCU';
-        statusText.textContent = 'FCU1315 Siap • S/N 0002S01831K0016188';
-        pollingDot.className = 'w-2 h-2 rounded-full bg-emerald-500';
-        showToast('Simulasi polling FCU1315 dihentikan.', 'info');
-        return;
+      if (state.appsScriptUrl) {
+        await pushRecordsToGoogleSheet([newRecord]);
       }
-
-      btnLabel.textContent = 'Hentikan Polling';
-      pollingDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-ping';
-      showToast('Simulasi polling live FCU1315 berjalan tiap 2.5 detik...', 'success');
-
-      state.pollingTimer = setInterval(() => {
-        state.pollingStep += 1;
-        const rec = getSelectedRecord();
-        const jitter = ((state.pollingStep % 3) - 1) * 0.2;
-        rec.after.iso4 = Math.max(12, Math.round((rec.after.iso4 + jitter) * 10) / 10);
-        rec.after.iso6 = Math.max(10, Math.round((rec.after.iso6 - jitter * 0.5) * 10) / 10);
-        rec.tempC = Math.round((rec.tempC + jitter * 0.3) * 10) / 10;
-        rec.flowTest += 1250;
-        rec.fuelPassFilter += 1250;
-        statusText.textContent = `Polling Aktif (#${state.pollingStep}) • ${rec.unitCode} • ${rec.tempC.toFixed(1)}°C`;
-        renderAll();
-      }, 2500);
+      showToast(`Bacaan unit ${unitCode} berhasil disimpan!`, 'success');
     }
 
-    /**
-     * Export filtered monitoring table to CSV (Excel compatible)
-     */
     function exportFilteredCSV() {
       const rows = getFilteredRecords();
       if (rows.length === 0) {
@@ -1411,66 +1627,33 @@
       }
 
       const headers = [
-        'No_Unit',
-        'Kategori',
-        'Lokasi',
-        'Port',
-        'Filter',
-        'Tanggal',
-        'Before_ISO4',
-        'Before_ISO6',
-        'Before_ISO14',
-        'After_ISO4',
-        'After_ISO6',
-        'After_ISO14',
-        'Target_ISO4',
-        'Target_ISO6',
-        'Target_ISO14',
-        'Ketercapaian_ISO4_Pct',
-        'Ketercapaian_ISO6_Pct',
-        'Ketercapaian_ISO14_Pct',
-        'Ketercapaian_Avg_Pct',
-        'Water_Sat_Before_Pct',
-        'Water_Sat_After_Pct',
-        'Catatan'
+        'id', 'tanggal', 'waktu', 'kategori', 'no_unit', 'lokasi_spbi', 'sample_port',
+        'filter_merk', 'filter_type', 'filter_size_um', 'start_flow', 'fuel_pass_test', 'fuel_pass_filter',
+        'before_iso_4', 'before_iso_6', 'before_iso_14',
+        'after_iso_4', 'after_iso_6', 'after_iso_14',
+        'target_iso_4', 'target_iso_6', 'target_iso_14',
+        'ach_iso_4', 'ach_iso_6', 'ach_iso_14', 'ach_avg',
+        'water_sat_before', 'water_sat_after', 'note'
       ];
 
       const csvLines = [headers.join(',')];
       rows.forEach((r) => {
-        const m = computeRecordMetrics(r);
-        const line = [
-          r.unitCode,
-          r.category,
-          `"${r.location}"`,
-          r.port,
-          `"${r.filterInfo}"`,
-          r.date,
-          r.before.iso4,
-          r.before.iso6,
-          r.before.iso14,
-          r.after.iso4,
-          r.after.iso6,
-          r.after.iso14,
-          r.target.iso4,
-          r.target.iso6,
-          r.target.iso14,
-          m.c4,
-          m.c6,
-          m.c14,
-          m.avg,
-          r.before.sat,
-          r.after.sat,
-          `"${r.note.replace(/"/g, '""')}"`
-        ];
+        const flat = recordToSheetRow(r);
+        const line = headers.map((h) => {
+          const val = flat[h];
+          if (typeof val === 'string' && (val.includes(',') || val.includes('"'))) {
+            return `"${val.replace(/"/g, '""')}"`;
+          }
+          return val;
+        });
         csvLines.push(line.join(','));
       });
 
-      const blob = new Blob([csvLines.join('
-')], { type: 'text/csv;charset=utf-8;' });
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `monitoring-fuel-cleanliness-iso4406-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `cleanliness-fuel-ft-ppa-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1478,10 +1661,15 @@
       showToast(`Berhasil mengunduh ${rows.length} baris data ke CSV.`, 'success');
     }
 
-    // Initialize dashboard on load
     window.addEventListener('DOMContentLoaded', () => {
+      const inputEl = document.getElementById('appsScriptUrlInput');
+      if (inputEl) inputEl.value = state.appsScriptUrl;
+      updateSheetStatusUI();
       syncUnitDropdown();
       renderAll();
+      if (EMBEDDED_APPS_SCRIPT_URL) {
+        pullFromGoogleSheet();
+      }
     });
   </script>
 </body>
